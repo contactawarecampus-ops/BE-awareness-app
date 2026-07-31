@@ -1,0 +1,44 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { JwtModule } from '@nestjs/jwt';
+import { PassportModule } from '@nestjs/passport';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { College } from '../entities/college.entity';
+import { Course } from '../entities/course.entity';
+import { Enrollment } from '../entities/enrollment.entity';
+import { PasswordResetToken } from '../entities/password-reset-token.entity';
+import { Student } from '../entities/student.entity';
+import { AuthController } from './auth.controller';
+import { AuthService } from './auth.service';
+import { MailService } from './mail.service';
+import { JwtStrategy } from './strategies/jwt.strategy';
+
+@Module({
+  imports: [
+    TypeOrmModule.forFeature([
+      Student,
+      College,
+      Course,
+      Enrollment,
+      PasswordResetToken,
+    ]),
+    PassportModule.register({ defaultStrategy: 'jwt' }),
+    JwtModule.registerAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        secret:
+          config.get<string>('JWT_SECRET') ||
+          'dev-only-local-secret-min-32-chars!!',
+        signOptions: {
+          expiresIn: config.get('JWT_EXPIRES_IN', '1h') as `${number}h`,
+          algorithm: 'HS256',
+        },
+      }),
+    }),
+  ],
+  controllers: [AuthController],
+  providers: [AuthService, JwtStrategy, MailService],
+  exports: [AuthService, JwtModule],
+})
+export class AuthModule {}

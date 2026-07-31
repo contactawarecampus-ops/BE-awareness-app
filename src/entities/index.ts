@@ -1,0 +1,16 @@
+export { College } from './college.entity';
+export { Student } from './student.entity';
+export { Course } from './course.entity';
+export { CourseModule } from './course-module.entity';
+export { Lesson } from './lesson.entity';
+export { Enrollment } from './enrollment.entity';
+export { LessonProgress } from './lesson-progress.entity';
+export { ModuleProgress } from './module-progress.entity';
+export { QuizQuestion } from './quiz-question.entity';
+export { AssessmentQuestion } from './assessment-question.entity';
+export { AssessmentAttempt } from './assessment-attempt.entity';
+export { Certificate } from './certificate.entity';
+export { ResourceLink } from './resource-link.entity';
+export { FaqEntry } from './faq-entry.entity';
+export { AnonymousQuestion } from './anonymous-question.entity';
+export { PasswordResetToken } from './password-reset-token.entity';
