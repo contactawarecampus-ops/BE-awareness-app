@@ -6,7 +6,7 @@ import { Certificate } from '../entities/certificate.entity';
 import { Course } from '../entities/course.entity';
 import { Student } from '../entities/student.entity';
 
-const CODE_PATTERN = /^AC-\d{4}-\d{6}$/i;
+const CODE_PATTERN = /^AC-\d{4}-\d{6,8}$/i;
 
 @Controller('public/certificates')
 export class PublicCertificatesController {

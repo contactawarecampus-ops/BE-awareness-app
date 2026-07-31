@@ -10,6 +10,7 @@ import { createMockRepository } from '../common/testing/mock-repository';
 import { AssessmentAttempt } from '../entities/assessment-attempt.entity';
 import { AssessmentQuestion } from '../entities/assessment-question.entity';
 import { Certificate } from '../entities/certificate.entity';
+import { CertificateCounter } from '../entities/certificate-counter.entity';
 import { Course } from '../entities/course.entity';
 import { CourseModule } from '../entities/course-module.entity';
 import { Enrollment } from '../entities/enrollment.entity';
@@ -183,6 +184,7 @@ describe('StudentAssessmentService', () => {
       };
       const questionsRepo = { find: jest.fn().mockResolvedValue(bank) };
       const attemptsRepo = {
+        findOne: jest.fn().mockResolvedValue(null),
         create: jest.fn((v) => v),
         save: jest.fn(async (v) => v),
       };
@@ -193,6 +195,21 @@ describe('StudentAssessmentService', () => {
           issuedAt: v.issuedAt ?? new Date('2026-07-29'),
         })),
         save: jest.fn(async (v) => v),
+      };
+
+      let counter: { year: number; nextValue: string } | null = null;
+      const countersRepo = {
+        findOne: jest.fn(async () => counter),
+        insert: jest.fn(async (row: { year: number; nextValue: string }) => {
+          counter = { ...row };
+        }),
+        save: jest.fn(async (row: { year: number; nextValue: string }) => {
+          counter = { ...row };
+          return row;
+        }),
+      };
+
+      const certificatesScanRepo = {
         createQueryBuilder: jest.fn().mockReturnValue({
           select: jest.fn().mockReturnThis(),
           where: jest.fn().mockReturnThis(),
@@ -211,7 +228,14 @@ describe('StudentAssessmentService', () => {
             if (entity === ModuleProgress) return moduleProgressRepo;
             if (entity === AssessmentQuestion) return questionsRepo;
             if (entity === AssessmentAttempt) return attemptsRepo;
-            if (entity === Certificate) return certificatesRepo;
+            if (entity === Certificate) {
+              // allocate uses Certificate for bootstrap scan; submit uses save/findOne
+              return {
+                ...certificatesRepo,
+                createQueryBuilder: certificatesScanRepo.createQueryBuilder,
+              };
+            }
+            if (entity === CertificateCounter) return countersRepo;
             return {};
           },
         }),
@@ -233,7 +257,7 @@ describe('StudentAssessmentService', () => {
       expect(result.passed).toBe(true);
       expect(result.percent).toBe(100);
       expect(result.retakeAllowed).toBe(true);
-      expect(result.certificate?.code).toBe('AC-2026-000001');
+      expect(result.certificate?.code).toBe('AC-2026-00000001');
       expect(certificatesRepo.save).toHaveBeenCalled();
     });
 
@@ -261,6 +285,68 @@ describe('StudentAssessmentService', () => {
           answers: [{ questionId: 'fa-q01', answer: false }],
         }),
       ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('retake updates the existing attempt instead of inserting another', async () => {
+      const existingAttempt = {
+        id: 'attempt-1',
+        studentId: FIXTURE_IDS.student,
+        courseId: course.id,
+        correctCount: 0,
+        total: 2,
+        percent: 0,
+        passed: false,
+      };
+      const { attemptsRepo } = mockSubmitRepos();
+      attemptsRepo.findOne.mockResolvedValue(existingAttempt);
+
+      const result = await service.submitAssessment(FIXTURE_IDS.student, {
+        answers: [
+          { questionId: 'fa-q01', answer: false },
+          { questionId: 'fa-q02', answer: true },
+        ],
+      });
+
+      expect(result.passed).toBe(true);
+      expect(result.percent).toBe(100);
+      expect(attemptsRepo.create).not.toHaveBeenCalled();
+      expect(attemptsRepo.save).toHaveBeenCalledWith(
+        expect.objectContaining({
+          id: 'attempt-1',
+          correctCount: 2,
+          percent: 100,
+          passed: true,
+        }),
+      );
+    });
+
+    it('keeps certificate when a later retake fails', async () => {
+      const existingCert = {
+        code: 'AC-2026-00000001',
+        issuedAt: new Date('2026-07-29'),
+        scorePercent: 100,
+      } as Certificate;
+      const { certificatesRepo, attemptsRepo } = mockSubmitRepos({
+        existingCert,
+      });
+      attemptsRepo.findOne.mockResolvedValue({
+        id: 'attempt-1',
+        correctCount: 2,
+        total: 2,
+        percent: 100,
+        passed: true,
+      });
+
+      const result = await service.submitAssessment(FIXTURE_IDS.student, {
+        answers: [
+          { questionId: 'fa-q01', answer: true },
+          { questionId: 'fa-q02', answer: false },
+        ],
+      });
+
+      expect(result.passed).toBe(false);
+      expect(result.certificate?.code).toBe('AC-2026-00000001');
+      expect(certificatesRepo.create).not.toHaveBeenCalled();
     });
   });
 

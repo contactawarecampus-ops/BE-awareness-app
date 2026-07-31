@@ -10,6 +10,7 @@ export { QuizQuestion } from './quiz-question.entity';
 export { AssessmentQuestion } from './assessment-question.entity';
 export { AssessmentAttempt } from './assessment-attempt.entity';
 export { Certificate } from './certificate.entity';
+export { CertificateCounter } from './certificate-counter.entity';
 export { ResourceLink } from './resource-link.entity';
 export { FaqEntry } from './faq-entry.entity';
 export { AnonymousQuestion } from './anonymous-question.entity';

@@ -15,7 +15,7 @@ import { Enrollment } from '../entities/enrollment.entity';
 import { ModuleProgress } from '../entities/module-progress.entity';
 import { Student } from '../entities/student.entity';
 import { HIV_COURSE_SLUG } from '../seed/seed-courses.data';
-import { allocateCertificateCode } from './certificate-code.util';
+import { allocateCertificateCode, isCertificateUniqueViolation } from './certificate-code.util';
 import { isAssessmentUnlocked } from './dashboard.utils';
 import { SubmitAssessmentDto } from './dto/submit-assessment.dto';
 
@@ -57,8 +57,14 @@ export class StudentAssessmentService {
 
     const lastAttempt = await this.attempts.findOne({
       where: { studentId, courseId: course.id },
-      order: { createdAt: 'DESC' },
-      select: ['percent', 'passed', 'createdAt', 'correctCount', 'total'],
+      select: [
+        'percent',
+        'passed',
+        'createdAt',
+        'updatedAt',
+        'correctCount',
+        'total',
+      ],
     });
 
     const certificate = await this.certificates.findOne({
@@ -81,7 +87,9 @@ export class StudentAssessmentService {
             passed: lastAttempt.passed,
             correctCount: lastAttempt.correctCount,
             total: lastAttempt.total,
-            submittedAt: lastAttempt.createdAt.toISOString(),
+            submittedAt: (
+              lastAttempt.updatedAt ?? lastAttempt.createdAt
+            ).toISOString(),
           }
         : null,
       certificateCode: certificate?.code ?? null,
@@ -204,16 +212,48 @@ export class StudentAssessmentService {
       const percent = Math.round((correctCount / total) * 100);
       const passed = percent >= course.passThresholdPercent;
 
-      await attemptsRepo.save(
-        attemptsRepo.create({
-          studentId,
-          courseId: course.id,
-          correctCount,
-          total,
-          percent,
-          passed,
-        }),
-      );
+      // Retake replaces the previous attempt — one row per student/course
+      let attempt = await attemptsRepo.findOne({
+        where: { studentId, courseId: course.id },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (attempt) {
+        attempt.correctCount = correctCount;
+        attempt.total = total;
+        attempt.percent = percent;
+        attempt.passed = passed;
+        await attemptsRepo.save(attempt);
+      } else {
+        try {
+          await attemptsRepo.save(
+            attemptsRepo.create({
+              studentId,
+              courseId: course.id,
+              correctCount,
+              total,
+              percent,
+              passed,
+            }),
+          );
+        } catch (error) {
+          // Concurrent first submit — update the winner's row
+          if (!isCertificateUniqueViolation(error)) {
+            throw error;
+          }
+          const raced = await attemptsRepo.findOne({
+            where: { studentId, courseId: course.id },
+            lock: { mode: 'pessimistic_write' },
+          });
+          if (!raced) {
+            throw error;
+          }
+          raced.correctCount = correctCount;
+          raced.total = total;
+          raced.percent = percent;
+          raced.passed = passed;
+          await attemptsRepo.save(raced);
+        }
+      }
 
       let certificate: {
         code: string;
@@ -228,7 +268,7 @@ export class StudentAssessmentService {
         });
 
         if (!cert) {
-          const code = await allocateCertificateCode(certificatesRepo);
+          const code = await allocateCertificateCode(manager);
           cert = certificatesRepo.create({
             code,
             studentId,
@@ -238,7 +278,26 @@ export class StudentAssessmentService {
             modulesTotal: modules.length,
             issuedAt: new Date(),
           });
-          await certificatesRepo.save(cert);
+          try {
+            await certificatesRepo.save(cert);
+          } catch (error) {
+            // Parallel first-pass for same student — keep the winning row
+            if (!isCertificateUniqueViolation(error)) {
+              throw error;
+            }
+            const existing = await certificatesRepo.findOne({
+              where: { studentId, courseId: course.id },
+              lock: { mode: 'pessimistic_write' },
+            });
+            if (!existing) {
+              throw error;
+            }
+            cert = existing;
+            if (percent > cert.scorePercent) {
+              cert.scorePercent = percent;
+              await certificatesRepo.save(cert);
+            }
+          }
         } else if (percent > cert.scorePercent) {
           cert.scorePercent = percent;
           await certificatesRepo.save(cert);

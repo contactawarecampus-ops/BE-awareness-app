@@ -16,10 +16,16 @@ import {
 } from '../common/security/sanitize';
 import { College } from '../entities/college.entity';
 import { Course } from '../entities/course.entity';
+import { CourseModule } from '../entities/course-module.entity';
 import { Enrollment } from '../entities/enrollment.entity';
+import { Lesson } from '../entities/lesson.entity';
+import { LessonProgress } from '../entities/lesson-progress.entity';
+import { ModuleProgress } from '../entities/module-progress.entity';
 import { PasswordResetToken } from '../entities/password-reset-token.entity';
 import { Student } from '../entities/student.entity';
 import { HIV_COURSE_SLUG } from '../seed/seed-courses.data';
+import { bootstrapInitialProgress } from '../student/bootstrap-initial-progress';
+
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
@@ -62,8 +68,16 @@ export class AuthService {
     private readonly colleges: Repository<College>,
     @InjectRepository(Course)
     private readonly courses: Repository<Course>,
+    @InjectRepository(CourseModule)
+    private readonly modules: Repository<CourseModule>,
     @InjectRepository(Enrollment)
     private readonly enrollments: Repository<Enrollment>,
+    @InjectRepository(Lesson)
+    private readonly lessons: Repository<Lesson>,
+    @InjectRepository(LessonProgress)
+    private readonly lessonProgress: Repository<LessonProgress>,
+    @InjectRepository(ModuleProgress)
+    private readonly moduleProgress: Repository<ModuleProgress>,
     @InjectRepository(PasswordResetToken)
     private readonly resetTokens: Repository<PasswordResetToken>,
     private readonly jwt: JwtService,
@@ -305,22 +319,32 @@ export class AuthService {
     const existing = await this.enrollments.findOne({
       where: { studentId, courseId: course.id },
     });
-    if (existing) {
-      return;
-    }
-
-    try {
-      await this.enrollments.save(
-        this.enrollments.create({
-          studentId,
-          courseId: course.id,
-        }),
-      );
-    } catch (error) {
-      if (!isUniqueViolation(error)) {
-        throw error;
+    if (!existing) {
+      try {
+        await this.enrollments.save(
+          this.enrollments.create({
+            studentId,
+            courseId: course.id,
+          }),
+        );
+      } catch (error) {
+        if (!isUniqueViolation(error)) {
+          throw error;
+        }
       }
     }
+
+    // Unlock only module 1 + its first lesson; later rows are created on complete.
+    await bootstrapInitialProgress(
+      {
+        modules: this.modules,
+        lessons: this.lessons,
+        moduleProgress: this.moduleProgress,
+        lessonProgress: this.lessonProgress,
+      },
+      studentId,
+      course.id,
+    );
   }
 
   private async buildAuthResponse(student: Student) {

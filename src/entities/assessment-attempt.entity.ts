@@ -6,16 +6,19 @@ import {
   JoinColumn,
   ManyToOne,
   PrimaryGeneratedColumn,
+  Unique,
+  UpdateDateColumn,
 } from 'typeorm';
 import { Course } from './course.entity';
 import { Student } from './student.entity';
 
 /**
  * Aggregate attempt only — individual answers are not persisted (privacy).
- * Unlimited retakes are allowed.
+ * Unlimited retakes are allowed; each retake replaces the previous row
+ * (one attempt per student + course) so the table stays bounded at scale.
  */
 @Entity('assessment_attempts')
-@Index(['studentId', 'courseId', 'createdAt'])
+@Unique(['studentId', 'courseId'])
 @Index(['studentId'])
 export class AssessmentAttempt {
   @PrimaryGeneratedColumn('uuid')
@@ -49,4 +52,8 @@ export class AssessmentAttempt {
 
   @CreateDateColumn()
   createdAt: Date;
+
+  /** Last submit time (retakes update this row). */
+  @UpdateDateColumn()
+  updatedAt: Date;
 }

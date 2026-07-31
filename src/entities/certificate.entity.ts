@@ -20,7 +20,7 @@ export class Certificate {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  /** Public code — AC-YYYY-###### */
+  /** Public code — AC-YYYY-######## (8-digit serial; legacy 6-digit still valid) */
   @Column({ unique: true })
   code: string;
 

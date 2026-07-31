@@ -5,7 +5,11 @@ import { PassportModule } from '@nestjs/passport';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { College } from '../entities/college.entity';
 import { Course } from '../entities/course.entity';
+import { CourseModule as CourseModuleEntity } from '../entities/course-module.entity';
 import { Enrollment } from '../entities/enrollment.entity';
+import { Lesson } from '../entities/lesson.entity';
+import { LessonProgress } from '../entities/lesson-progress.entity';
+import { ModuleProgress } from '../entities/module-progress.entity';
 import { PasswordResetToken } from '../entities/password-reset-token.entity';
 import { Student } from '../entities/student.entity';
 import { AuthController } from './auth.controller';
@@ -19,7 +23,11 @@ import { JwtStrategy } from './strategies/jwt.strategy';
       Student,
       College,
       Course,
+      CourseModuleEntity,
       Enrollment,
+      Lesson,
+      LessonProgress,
+      ModuleProgress,
       PasswordResetToken,
     ]),
     PassportModule.register({ defaultStrategy: 'jwt' }),

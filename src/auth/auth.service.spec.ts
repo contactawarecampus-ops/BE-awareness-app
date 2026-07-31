@@ -10,7 +10,11 @@ import * as bcrypt from 'bcrypt';
 import { createMockRepository } from '../common/testing/mock-repository';
 import { College } from '../entities/college.entity';
 import { Course } from '../entities/course.entity';
+import { CourseModule } from '../entities/course-module.entity';
 import { Enrollment } from '../entities/enrollment.entity';
+import { Lesson } from '../entities/lesson.entity';
+import { LessonProgress } from '../entities/lesson-progress.entity';
+import { ModuleProgress } from '../entities/module-progress.entity';
 import { PasswordResetToken } from '../entities/password-reset-token.entity';
 import { Student } from '../entities/student.entity';
 import {
@@ -29,7 +33,11 @@ describe('AuthService (auth + onboarding)', () => {
   const students = createMockRepository<Student>();
   const colleges = createMockRepository<College>();
   const courses = createMockRepository<Course>();
+  const modules = createMockRepository<CourseModule>();
   const enrollments = createMockRepository<Enrollment>();
+  const lessons = createMockRepository<Lesson>();
+  const lessonProgress = createMockRepository<LessonProgress>();
+  const moduleProgress = createMockRepository<ModuleProgress>();
   const resetTokens = createMockRepository<PasswordResetToken>();
   const mail = {
     sendPasswordReset: jest.fn().mockResolvedValue(undefined),
@@ -51,7 +59,17 @@ describe('AuthService (auth + onboarding)', () => {
         { provide: getRepositoryToken(Student), useValue: students },
         { provide: getRepositoryToken(College), useValue: colleges },
         { provide: getRepositoryToken(Course), useValue: courses },
+        { provide: getRepositoryToken(CourseModule), useValue: modules },
         { provide: getRepositoryToken(Enrollment), useValue: enrollments },
+        { provide: getRepositoryToken(Lesson), useValue: lessons },
+        {
+          provide: getRepositoryToken(LessonProgress),
+          useValue: lessonProgress,
+        },
+        {
+          provide: getRepositoryToken(ModuleProgress),
+          useValue: moduleProgress,
+        },
         {
           provide: getRepositoryToken(PasswordResetToken),
           useValue: resetTokens,
@@ -113,6 +131,13 @@ describe('AuthService (auth + onboarding)', () => {
       enrollments.findOne.mockResolvedValue(null);
       enrollments.create.mockImplementation((v) => v);
       enrollments.save.mockResolvedValue({});
+      modules.findOne.mockResolvedValue({ id: 'm1-id' });
+      moduleProgress.exist.mockResolvedValue(false);
+      lessons.findOne.mockResolvedValue({ id: 'l1-id', minutes: 5 });
+      moduleProgress.create.mockImplementation((v) => v);
+      lessonProgress.create.mockImplementation((v) => v);
+      moduleProgress.save.mockResolvedValue({});
+      lessonProgress.save.mockResolvedValue({});
 
       const result = await service.register(validDto);
 
@@ -127,6 +152,18 @@ describe('AuthService (auth + onboarding)', () => {
         }),
       );
       expect(enrollments.save).toHaveBeenCalled();
+      expect(moduleProgress.save).toHaveBeenCalledWith(
+        expect.objectContaining({
+          status: 'in_progress',
+          moduleId: 'm1-id',
+        }),
+      );
+      expect(lessonProgress.save).toHaveBeenCalledWith(
+        expect.objectContaining({
+          status: 'current',
+          lessonId: 'l1-id',
+        }),
+      );
       expect(result.accessToken).toBe('jwt-token');
       expect(result.student.privacyPolicyAccepted).toBe(true);
       expect(result.student.onboardingCompleted).toBe(false);

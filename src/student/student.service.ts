@@ -8,10 +8,12 @@ import { toPublicStudent } from '../auth/mappers/public-student.mapper';
 import { Course } from '../entities/course.entity';
 import { CourseModule } from '../entities/course-module.entity';
 import { Enrollment } from '../entities/enrollment.entity';
+import { Lesson } from '../entities/lesson.entity';
 import { LessonProgress } from '../entities/lesson-progress.entity';
 import { ModuleProgress } from '../entities/module-progress.entity';
 import { Student } from '../entities/student.entity';
 import { HIV_COURSE_SLUG } from '../seed/seed-courses.data';
+import { bootstrapInitialProgress } from './bootstrap-initial-progress';
 import {
   buildStudentInitials,
   computeOverallPercent,
@@ -31,6 +33,8 @@ export class StudentService {
     private readonly courses: Repository<Course>,
     @InjectRepository(CourseModule)
     private readonly modules: Repository<CourseModule>,
+    @InjectRepository(Lesson)
+    private readonly lessons: Repository<Lesson>,
     @InjectRepository(LessonProgress)
     private readonly lessonProgress: Repository<LessonProgress>,
     @InjectRepository(ModuleProgress)
@@ -176,6 +180,18 @@ export class StudentService {
     }
 
     const course = enrollment.course;
+    // Heal accounts enrolled before bootstrap existed
+    await bootstrapInitialProgress(
+      {
+        modules: this.modules,
+        lessons: this.lessons,
+        moduleProgress: this.moduleProgress,
+        lessonProgress: this.lessonProgress,
+      },
+      studentId,
+      course.id,
+    );
+
     const modules = await this.modules.find({
       where: { courseId: course.id },
       relations: ['lessons'],

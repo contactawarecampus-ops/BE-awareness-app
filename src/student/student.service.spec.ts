@@ -5,6 +5,7 @@ import { createMockRepository } from '../common/testing/mock-repository';
 import { Course } from '../entities/course.entity';
 import { CourseModule } from '../entities/course-module.entity';
 import { Enrollment } from '../entities/enrollment.entity';
+import { Lesson } from '../entities/lesson.entity';
 import { LessonProgress } from '../entities/lesson-progress.entity';
 import { ModuleProgress } from '../entities/module-progress.entity';
 import { Student } from '../entities/student.entity';
@@ -21,11 +22,13 @@ describe('StudentService (milestone 1 dashboard)', () => {
   const enrollments = createMockRepository<Enrollment>();
   const courses = createMockRepository<Course>();
   const modules = createMockRepository<CourseModule>();
+  const lessons = createMockRepository<Lesson>();
   const lessonProgress = createMockRepository<LessonProgress>();
   const moduleProgress = createMockRepository<ModuleProgress>();
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    moduleProgress.exist.mockResolvedValue(true);
     const moduleRef: TestingModule = await Test.createTestingModule({
       providers: [
         StudentService,
@@ -33,6 +36,7 @@ describe('StudentService (milestone 1 dashboard)', () => {
         { provide: getRepositoryToken(Enrollment), useValue: enrollments },
         { provide: getRepositoryToken(Course), useValue: courses },
         { provide: getRepositoryToken(CourseModule), useValue: modules },
+        { provide: getRepositoryToken(Lesson), useValue: lessons },
         {
           provide: getRepositoryToken(LessonProgress),
           useValue: lessonProgress,
