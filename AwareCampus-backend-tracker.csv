@@ -1,0 +1,28 @@
+feature,api,status,tested,notes
+Health check,"GET /api , GET /api/health",done,tested,Unit + e2e pass
+College email lookup,GET /api/auth/college-lookup,done,tested,Unit + e2e pass
+Student register,POST /api/auth/register,done,tested,Bootstraps m1 + first lesson on enroll
+Student login,POST /api/auth/login,done,tested,Timing-safe + generic errors
+Current student (me),GET /api/auth/me,done,tested,JWT required
+Auth security hardening,JWT DB validate / rate limit / helmet / CORS / indexes,done,tested,FK indexes; register timing+race; short JWT; auth throttle; prod seed/sync blocked
+Onboarding preferences,PATCH /api/student/preferences,done,tested,Privacy contract + language/dept/year
+Student dashboard,GET /api/student/dashboard,done,tested,Aggregate resume/modules/progress
+Awareness Hub courses catalogue,GET /api/student/courses,done,tested,"FE labels screen Awareness Hub; BE resource is courses. Seeded 5 programmes"
+Lesson content,GET /api/student/lessons/:slug,done,tested,Enrollment hidden as 404; locked 403; slug hardened; no internal UUIDs
+Complete lesson,POST /api/student/lessons/:slug/complete,done,tested,Idempotent; locked blocked; body ignored; JWT identity only; throttled
+Module quiz get,GET /api/student/modules/:id/quiz,done,tested,Unlocked after all lessons; never returns correct answers
+Module quiz submit,POST /api/student/modules/:id/quiz/submit,done,tested,Server-side grade; stores aggregate score only; unlocks next module
+Final assessment get,GET /api/student/assessment,done,tested,20 T/F; unlock after all modules+quizzes; never returns answers
+Final assessment submit,POST /api/student/assessment/submit,done,tested,70% pass; retake replaces prior attempt (1 row/student); cert kept on fail retake; AC-YYYY-######## counter
+Certificate get,GET /api/student/certificate,done,tested,404 until first pass; concurrent first-issue races handled
+Verify certificate (public),GET /api/public/certificates/:code,done,tested,No auth; no score; accepts 6–8 digit serials
+Resources list,GET /api/student/resources,done,tested,Seeded helpful links; JWT required
+Ask / FAQ,"GET /api/student/faq · POST /api/student/ask",done,tested,FAQ published Q&A; ask stores no studentId; identifier text rejected; ask throttled
+Student profile get/patch,GET|PATCH /api/student/profile,done,tested,Email immutable; name/language/dept/year editable; no passwordHash leak
+Forgot password,"POST /api/auth/forgot-password · POST /api/auth/reset-password",done,tested,Generic response; hashed tokens; 1h expiry; Resend when RESEND_API_KEY set; strong password on reset; branded email (logo + verdant CTA)
+College register,POST /api/college/register,done,not_tested,Creates inactive college + staff contact; emailDomain required; unit covered
+College staff auth,"POST /api/college/auth/login · GET /api/college/auth/me",done,not_tested,JWT role=college_staff; requires active college + password set
+College staff password,"POST /api/college/auth/forgot-password · POST /api/college/auth/reset-password",done,not_tested,Branded set-password on activate; reset mirrors student flow
+Activate college CLI,npm run activate-college,done,not_tested,"Sets active=true + emails set-password link (prefer over raw SQL)"
+College admin APIs (CSV invites etc.),/api/college/invitations*,not_done,not_tested,Next milestone after staff auth
+Platform admin APIs,/api/admin/*,not_done,not_tested,Later milestone — out of student portal scope

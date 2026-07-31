@@ -19,7 +19,8 @@
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "NODE_ENV=test jest --config ./test/jest-e2e.json --runInBand",
     "test:milestone": "npm test && npm run test:e2e",
-    "seed": "ts-node -r tsconfig-paths/register scripts/run-seed.ts"
+    "seed": "ts-node -r tsconfig-paths/register scripts/run-seed.ts",
+    "activate-college": "ts-node -r tsconfig-paths/register scripts/activate-college.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",

@@ -6,6 +6,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
+import { CollegeModule } from './college/college.module';
 import { SeedModule } from './seed/seed.module';
 import { StudentModule } from './student/student.module';
 import { PublicModule } from './public/public.module';
@@ -43,6 +44,7 @@ import { PublicModule } from './public/public.module';
       },
     }),
     AuthModule,
+    CollegeModule,
     StudentModule,
     PublicModule,
     SeedModule,

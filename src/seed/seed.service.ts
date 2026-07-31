@@ -4,6 +4,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import * as bcrypt from 'bcrypt';
 import { Repository } from 'typeorm';
 import { College } from '../entities/college.entity';
+import { CollegeStaff } from '../entities/college-staff.entity';
 import { Course } from '../entities/course.entity';
 import { CourseModule } from '../entities/course-module.entity';
 import { Enrollment } from '../entities/enrollment.entity';
@@ -30,6 +31,8 @@ import {
 
 export const DEMO_STUDENT_EMAIL = 'student@democollege.edu';
 export const DEMO_STUDENT_PASSWORD = 'Student@123';
+export const DEMO_STAFF_EMAIL = 'dean@democollege.edu';
+export const DEMO_STAFF_PASSWORD = 'Staff@123';
 
 @Injectable()
 export class SeedService implements OnModuleInit {
@@ -39,6 +42,8 @@ export class SeedService implements OnModuleInit {
     private readonly config: ConfigService,
     @InjectRepository(College)
     private readonly colleges: Repository<College>,
+    @InjectRepository(CollegeStaff)
+    private readonly staff: Repository<CollegeStaff>,
     @InjectRepository(Student)
     private readonly students: Repository<Student>,
     @InjectRepository(Course)
@@ -89,13 +94,14 @@ export class SeedService implements OnModuleInit {
 
     const student = await this.ensureDemoStudent(college.id);
     await this.ensureEnrollment(student.id, hivCourse.id);
+    await this.ensureDemoStaff(college.id);
 
     if (createdContent) {
       await this.seedDemoProgress(student.id, lessonBySlug, moduleBySlug);
     }
 
     this.logger.log(
-      `Seed ready. Courses: ${SEED_COURSES.length}. Demo student email: ${DEMO_STUDENT_EMAIL}`,
+      `Seed ready. Courses: ${SEED_COURSES.length}. Demo student: ${DEMO_STUDENT_EMAIL}. Demo staff: ${DEMO_STAFF_EMAIL}`,
     );
   }
 
@@ -104,12 +110,43 @@ export class SeedService implements OnModuleInit {
       where: { emailDomain: 'democollege.edu' },
     });
     if (existing) {
+      if (!existing.active) {
+        existing.active = true;
+        existing.activatedAt = existing.activatedAt ?? new Date();
+        return this.colleges.save(existing);
+      }
       return existing;
     }
     return this.colleges.save(
       this.colleges.create({
         name: 'Demo College of Karnataka',
         emailDomain: 'democollege.edu',
+        active: true,
+        activatedAt: new Date(),
+        registrationMessage: null,
+      }),
+    );
+  }
+
+  private async ensureDemoStaff(collegeId: string): Promise<CollegeStaff> {
+    const existing = await this.staff.findOne({
+      where: { email: DEMO_STAFF_EMAIL },
+    });
+    const passwordHash = await bcrypt.hash(DEMO_STAFF_PASSWORD, 12);
+    if (existing) {
+      existing.passwordHash = passwordHash;
+      existing.collegeId = collegeId;
+      existing.firstName = existing.firstName || 'Priya';
+      existing.lastName = existing.lastName || 'Sharma';
+      return this.staff.save(existing);
+    }
+    return this.staff.save(
+      this.staff.create({
+        firstName: 'Priya',
+        lastName: 'Sharma',
+        email: DEMO_STAFF_EMAIL,
+        passwordHash,
+        collegeId,
       }),
     );
   }

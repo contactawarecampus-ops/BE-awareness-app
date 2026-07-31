@@ -3,6 +3,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import {
   AssessmentQuestion,
   College,
+  CollegeStaff,
   Course,
   CourseModule,
   Enrollment,
@@ -20,6 +21,7 @@ import { SeedService } from './seed.service';
   imports: [
     TypeOrmModule.forFeature([
       College,
+      CollegeStaff,
       Student,
       Course,
       CourseModule,

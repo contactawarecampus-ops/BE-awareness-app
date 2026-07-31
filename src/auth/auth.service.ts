@@ -92,7 +92,7 @@ export class AuthService {
     }
 
     const college = await this.colleges.findOne({
-      where: { emailDomain: domain },
+      where: { emailDomain: domain, active: true },
       select: ['id', 'name', 'emailDomain'],
     });
 

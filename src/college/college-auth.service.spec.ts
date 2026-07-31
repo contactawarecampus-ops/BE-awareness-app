@@ -1,0 +1,96 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { getRepositoryToken } from '@nestjs/typeorm';
+import { JwtService } from '@nestjs/jwt';
+import { ConflictException } from '@nestjs/common';
+import { CollegeAuthService } from './college-auth.service';
+import { MailService } from '../auth/mail.service';
+import { College } from '../entities/college.entity';
+import { CollegeStaff } from '../entities/college-staff.entity';
+import { StaffPasswordResetToken } from '../entities/staff-password-reset-token.entity';
+
+describe('CollegeAuthService', () => {
+  let service: CollegeAuthService;
+  const colleges = {
+    findOne: jest.fn(),
+    create: jest.fn((x) => x),
+    save: jest.fn(async (x) => ({ id: 'college-1', ...x })),
+  };
+  const staff = {
+    findOne: jest.fn(),
+    create: jest.fn((x) => x),
+    save: jest.fn(async (x) => ({ id: 'staff-1', ...x })),
+  };
+  const resetTokens = {
+    update: jest.fn(),
+    create: jest.fn((x) => x),
+    save: jest.fn(),
+    findOne: jest.fn(),
+  };
+  const mail = {
+    sendStaffSetPassword: jest.fn(),
+    sendStaffPasswordReset: jest.fn(),
+  };
+  const jwt = { signAsync: jest.fn(async () => 'token') };
+
+  beforeEach(async () => {
+    jest.clearAllMocks();
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        CollegeAuthService,
+        { provide: getRepositoryToken(College), useValue: colleges },
+        { provide: getRepositoryToken(CollegeStaff), useValue: staff },
+        {
+          provide: getRepositoryToken(StaffPasswordResetToken),
+          useValue: resetTokens,
+        },
+        { provide: JwtService, useValue: jwt },
+        { provide: MailService, useValue: mail },
+      ],
+    }).compile();
+
+    service = module.get(CollegeAuthService);
+  });
+
+  it('registers an inactive college and staff contact', async () => {
+    colleges.findOne.mockResolvedValue(null);
+    staff.findOne.mockResolvedValue(null);
+
+    const result = await service.registerCollege({
+      contactName: 'Dr Priya Sharma',
+      collegeName: 'Pilot College',
+      workEmail: 'dean@pilot.edu',
+      emailDomain: 'pilot.edu',
+      message: 'We want to pilot with nursing students this term.',
+    });
+
+    expect(result.registered).toBe(true);
+    expect(colleges.save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'Pilot College',
+        emailDomain: 'pilot.edu',
+        active: false,
+      }),
+    );
+    expect(staff.save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        email: 'dean@pilot.edu',
+        passwordHash: null,
+        collegeId: 'college-1',
+      }),
+    );
+  });
+
+  it('rejects duplicate student email domains', async () => {
+    colleges.findOne.mockResolvedValueOnce({ id: 'existing' });
+
+    await expect(
+      service.registerCollege({
+        contactName: 'A B',
+        collegeName: 'Other',
+        workEmail: 'a@other.edu',
+        emailDomain: 'pilot.edu',
+        message: 'Enough characters here.',
+      }),
+    ).rejects.toBeInstanceOf(ConflictException);
+  });
+});

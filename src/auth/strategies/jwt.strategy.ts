@@ -9,6 +9,7 @@ import { Student } from '../../entities/student.entity';
 
 type JwtPayload = {
   sub?: string;
+  role?: string;
 };
 
 const WEAK_SECRETS = new Set([
@@ -54,6 +55,9 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
 
   async validate(payload: JwtPayload): Promise<AuthUser> {
     if (!payload?.sub || typeof payload.sub !== 'string') {
+      throw new UnauthorizedException('Invalid token');
+    }
+    if (payload.role === 'college_staff') {
       throw new UnauthorizedException('Invalid token');
     }
 
