@@ -99,6 +99,7 @@ export class CollegeAuthService {
         name: collegeName,
         emailDomain,
         active: false,
+        isIndependentPool: false,
         registrationMessage: message,
         activatedAt: null,
       }),

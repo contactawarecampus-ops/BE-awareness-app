@@ -7,13 +7,22 @@ import { AuthModule } from '../auth/auth.module';
 import { College } from '../entities/college.entity';
 import { CollegeStaff } from '../entities/college-staff.entity';
 import { StaffPasswordResetToken } from '../entities/staff-password-reset-token.entity';
+import { Student } from '../entities/student.entity';
+import { StudentInvitation } from '../entities/student-invitation.entity';
 import { CollegeAuthService } from './college-auth.service';
 import { CollegeController } from './college.controller';
+import { CollegeInvitesService } from './college-invites.service';
 import { CollegeJwtStrategy } from './strategies/college-jwt.strategy';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([College, CollegeStaff, StaffPasswordResetToken]),
+    TypeOrmModule.forFeature([
+      College,
+      CollegeStaff,
+      StaffPasswordResetToken,
+      Student,
+      StudentInvitation,
+    ]),
     PassportModule.register({ defaultStrategy: 'college-jwt' }),
     JwtModule.registerAsync({
       imports: [ConfigModule],
@@ -31,7 +40,7 @@ import { CollegeJwtStrategy } from './strategies/college-jwt.strategy';
     AuthModule,
   ],
   controllers: [CollegeController],
-  providers: [CollegeAuthService, CollegeJwtStrategy],
-  exports: [CollegeAuthService],
+  providers: [CollegeAuthService, CollegeInvitesService, CollegeJwtStrategy],
+  exports: [CollegeAuthService, CollegeInvitesService],
 })
 export class CollegeModule {}

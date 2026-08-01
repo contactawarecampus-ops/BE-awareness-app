@@ -6,6 +6,7 @@ import {
   staffPasswordResetEmail,
   staffSetPasswordEmail,
 } from './email/staff-credentials.template';
+import { studentInviteEmail } from './email/student-invite.template';
 
 /**
  * Transactional mail via Resend (https://resend.com).
@@ -99,6 +100,30 @@ export class MailService {
       stubLabel: 'Staff password reset',
       stubToken: params.resetToken,
       stubUrl: resetUrl,
+    });
+  }
+
+  async sendStudentInvite(params: {
+    to: string;
+    collegeName: string;
+    token: string;
+    expiresInHours: number;
+  }): Promise<void> {
+    const inviteUrl = `${this.appUrl}/invite/accept?token=${encodeURIComponent(params.token)}`;
+    const template = studentInviteEmail({
+      appUrl: this.appUrl,
+      inviteUrl,
+      collegeName: params.collegeName,
+      expiresInHours: params.expiresInHours,
+    });
+    await this.dispatch({
+      to: params.to,
+      subject: template.subject,
+      text: template.text,
+      html: template.html,
+      stubLabel: 'Student invite',
+      stubToken: params.token,
+      stubUrl: inviteUrl,
     });
   }
 

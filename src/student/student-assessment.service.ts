@@ -149,7 +149,7 @@ export class StudentAssessmentService {
       );
       if (!unlocked) {
         throw new ForbiddenException(
-          'Complete all modules and their quizzes before the final assessment',
+          'Complete all lessons before the final assessment',
         );
       }
 
@@ -434,7 +434,7 @@ export class StudentAssessmentService {
     );
     if (!unlocked) {
       throw new ForbiddenException(
-        'Complete all modules and their quizzes before the final assessment',
+        'Complete all lessons before the final assessment',
       );
     }
 

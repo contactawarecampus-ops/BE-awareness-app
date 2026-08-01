@@ -17,9 +17,16 @@ export class College {
   @Column({ unique: true })
   name: string;
 
-  /** Student signup / invite domain, e.g. democollege.edu (no @) */
+  /** Optional metadata only — not used to map students. Membership is invite/CSV-based. */
   @Column({ unique: true })
   emailDomain: string;
+
+  /**
+   * System pool for learners with no partner college (personal email / village).
+   * Not shown as a staff-managed institution; invites claim students out of this pool.
+   */
+  @Column({ type: 'boolean', default: false })
+  isIndependentPool: boolean;
 
   /**
    * Pilot gate: false until ops activates (SQL or `npm run activate-college`).

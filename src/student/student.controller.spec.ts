@@ -5,7 +5,6 @@ import { FIXTURE_IDS } from '../testing/fixtures';
 import { StudentAssessmentService } from './student-assessment.service';
 import { StudentController } from './student.controller';
 import { StudentLessonsService } from './student-lessons.service';
-import { StudentQuizService } from './student-quiz.service';
 import { StudentResourcesService } from './student-resources.service';
 import { StudentService } from './student.service';
 
@@ -21,10 +20,6 @@ describe('StudentController', () => {
   const lessons = {
     getLesson: jest.fn(),
     completeLesson: jest.fn(),
-  };
-  const quizzes = {
-    getQuiz: jest.fn(),
-    submitQuiz: jest.fn(),
   };
   const assessment = {
     getAssessment: jest.fn(),
@@ -44,7 +39,6 @@ describe('StudentController', () => {
       providers: [
         { provide: StudentService, useValue: student },
         { provide: StudentLessonsService, useValue: lessons },
-        { provide: StudentQuizService, useValue: quizzes },
         { provide: StudentAssessmentService, useValue: assessment },
         { provide: StudentResourcesService, useValue: resources },
       ],
@@ -128,35 +122,6 @@ describe('StudentController', () => {
         'm2-l3',
       ),
     ).resolves.toEqual({ status: 'done' });
-  });
-
-  it('delegates getQuiz to StudentQuizService', async () => {
-    quizzes.getQuiz.mockResolvedValue({ questionCount: 5 });
-    await expect(
-      controller.getQuiz(
-        {
-          id: FIXTURE_IDS.student,
-          email: 'student@democollege.edu',
-          collegeId: FIXTURE_IDS.college,
-        },
-        'm2',
-      ),
-    ).resolves.toEqual({ questionCount: 5 });
-  });
-
-  it('delegates submitQuiz to StudentQuizService', async () => {
-    quizzes.submitQuiz.mockResolvedValue({ score: '5 / 5' });
-    await expect(
-      controller.submitQuiz(
-        {
-          id: FIXTURE_IDS.student,
-          email: 'student@democollege.edu',
-          collegeId: FIXTURE_IDS.college,
-        },
-        'm2',
-        { answers: [{ questionId: 'm2-q1', optionId: 'c' }] },
-      ),
-    ).resolves.toEqual({ score: '5 / 5' });
   });
 
   it('delegates getAssessment to StudentAssessmentService', async () => {

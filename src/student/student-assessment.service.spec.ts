@@ -244,7 +244,7 @@ describe('StudentAssessmentService', () => {
       return { certificatesRepo, attemptsRepo };
     }
 
-    it('issues certificate on first pass (≥70%)', async () => {
+    it('issues certificate on first pass (≥80%)', async () => {
       const { certificatesRepo } = mockSubmitRepos();
 
       const result = await service.submitAssessment(FIXTURE_IDS.student, {

@@ -83,11 +83,11 @@ describe('StudentService (milestone 1 dashboard)', () => {
       expect(result.courses).toHaveLength(3);
       expect(result.courses[0]).toEqual(
         expect.objectContaining({
-          title: 'HIV & Sexual Health',
+          title: 'HIV & Sexual Health Awareness',
           status: 'available',
           action: 'start_program',
           lessonCount: 16,
-          estimatedMinutes: 50,
+          estimatedMinutes: 55,
           enrolled: true,
           isDefault: true,
         }),
@@ -115,7 +115,7 @@ describe('StudentService (milestone 1 dashboard)', () => {
     const dashboard = await service.getDashboard(FIXTURE_IDS.student);
 
     expect(dashboard.college.name).toBe('Demo College of Karnataka');
-    expect(dashboard.course.title).toBe('HIV & Sexual Health');
+    expect(dashboard.course.title).toBe('HIV & Sexual Health Awareness');
     expect(dashboard.resume).toEqual(
       expect.objectContaining({
         moduleId: 'm2',

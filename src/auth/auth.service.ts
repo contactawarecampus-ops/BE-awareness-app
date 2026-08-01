@@ -14,6 +14,10 @@ import {
   LOGIN_TIMING_DUMMY_HASH,
   sanitizePlainText,
 } from '../common/security/sanitize';
+import {
+  INDEPENDENT_COLLEGE_DOMAIN,
+  INDEPENDENT_COLLEGE_NAME,
+} from '../common/constants/independent-college';
 import { College } from '../entities/college.entity';
 import { Course } from '../entities/course.entity';
 import { CourseModule } from '../entities/course-module.entity';
@@ -33,7 +37,6 @@ import { ResetPasswordDto } from './dto/reset-password.dto';
 import { MailService } from './mail.service';
 import { toPublicStudent } from './mappers/public-student.mapper';
 import {
-  emailDomain,
   isStrongPassword,
   splitFullName,
 } from './utils/password.utils';
@@ -84,42 +87,22 @@ export class AuthService {
     private readonly mail: MailService,
   ) {}
 
-  async resolveCollegeByEmail(email: string) {
-    const normalized = sanitizePlainText(email).toLowerCase().slice(0, 254);
-    const domain = emailDomain(normalized);
-    if (!domain || domain.length > 253) {
-      return { recognised: false as const };
-    }
-
-    const college = await this.colleges.findOne({
-      where: { emailDomain: domain, active: true },
-      select: ['id', 'name', 'emailDomain'],
-    });
-
-    if (!college) {
-      return { recognised: false as const };
-    }
-
-    return {
-      recognised: true as const,
-      college: {
-        id: college.id,
-        name: college.name,
-        emailDomain: college.emailDomain,
-      },
-    };
+  /**
+   * Domain lookup is no longer used to attach students to colleges.
+   * College membership comes only from staff CSV invites (bound by collegeId).
+   * Kept for API compatibility — always unrecognised so clients don't auto-map.
+   */
+  async resolveCollegeByEmail(_email: string) {
+    return { recognised: false as const, independentAllowed: true as const };
   }
 
   async register(dto: RegisterDto) {
     const email = sanitizePlainText(dto.email).toLowerCase();
     const fullName = sanitizePlainText(dto.fullName);
-    const { recognised, college } = await this.resolveCollegeByEmail(email);
 
-    if (!recognised || !college) {
-      throw new BadRequestException(
-        'Use a recognised college email address to register',
-      );
-    }
+    // Self-serve signup always lands in the Independent pool.
+    // Partner colleges attach students only via CSV invite upload.
+    const college = await this.ensureIndependentCollege();
 
     if (fullName.length < 2) {
       throw new BadRequestException('Full name is required');
@@ -173,15 +156,47 @@ export class AuthService {
       throw error;
     }
 
-    student.college = {
-      id: college.id,
-      name: college.name,
-      emailDomain: college.emailDomain,
-    } as College;
+    student.college = college;
 
-    await this.enrollInDefaultCourse(student.id);
+    await this.enrollStudentInDefaultCourse(student.id);
 
     return this.buildAuthResponse(student);
+  }
+
+  /** Shared with college invite accept / claim flows. */
+  async enrollStudentInDefaultCourse(studentId: string) {
+    return this.enrollInDefaultCourse(studentId);
+  }
+
+  async ensureIndependentCollege(): Promise<College> {
+    const existing = await this.colleges.findOne({
+      where: [
+        { emailDomain: INDEPENDENT_COLLEGE_DOMAIN },
+        { isIndependentPool: true },
+      ],
+    });
+    if (existing) {
+      if (!existing.active || !existing.isIndependentPool) {
+        existing.active = true;
+        existing.isIndependentPool = true;
+        existing.name = INDEPENDENT_COLLEGE_NAME;
+        existing.emailDomain = INDEPENDENT_COLLEGE_DOMAIN;
+        existing.activatedAt = existing.activatedAt ?? new Date();
+        return this.colleges.save(existing);
+      }
+      return existing;
+    }
+
+    return this.colleges.save(
+      this.colleges.create({
+        name: INDEPENDENT_COLLEGE_NAME,
+        emailDomain: INDEPENDENT_COLLEGE_DOMAIN,
+        active: true,
+        isIndependentPool: true,
+        activatedAt: new Date(),
+        registrationMessage: null,
+      }),
+    );
   }
 
   async login(dto: LoginDto) {

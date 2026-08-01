@@ -246,6 +246,21 @@ export class StudentService {
         mp?.lessonsDone ??
         lessonsDto.filter((l) => l.status === 'done').length;
 
+      // Heal: all lessons done → module complete (no separate module quiz)
+      let status = mp?.status ?? 'locked';
+      if (
+        lessonsDone >= lessonsTotal &&
+        lessonsTotal > 0 &&
+        status === 'in_progress'
+      ) {
+        status = 'complete';
+        if (mp) {
+          mp.status = 'complete';
+          mp.lessonsDone = lessonsDone;
+          void this.moduleProgress.save(mp);
+        }
+      }
+
       return {
         id: mod.slug,
         number: mod.number,
@@ -253,7 +268,7 @@ export class StudentService {
         description: mod.description,
         minutes: mod.minutes,
         reviewState: mod.reviewState,
-        status: mp?.status ?? 'locked',
+        status,
         lessonsDone,
         lessonsTotal,
         quizScore: mp?.quizScore ?? null,
@@ -333,10 +348,10 @@ export class StudentService {
         passThresholdPercent: course.passThresholdPercent,
         message: assessmentUnlocked
           ? 'Final assessment is unlocked'
-          : 'Final assessment unlocks after all modules',
+          : 'Final assessment unlocks after all lessons',
         detail: assessmentUnlocked
           ? `You need ${course.passThresholdPercent}% to earn your certificate.`
-          : `Complete remaining modules and their quizzes to sit the assessment. You need ${course.passThresholdPercent}% to earn your certificate.`,
+          : `Complete all lessons to unlock the final assessment. You need ${course.passThresholdPercent}% to earn your certificate.`,
       },
       progress: {
         overallPercent,
