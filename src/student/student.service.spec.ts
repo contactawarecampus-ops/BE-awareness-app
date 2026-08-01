@@ -2,6 +2,8 @@ import { NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { createMockRepository } from '../common/testing/mock-repository';
+import { AssessmentAttempt } from '../entities/assessment-attempt.entity';
+import { Certificate } from '../entities/certificate.entity';
 import { Course } from '../entities/course.entity';
 import { CourseModule } from '../entities/course-module.entity';
 import { Enrollment } from '../entities/enrollment.entity';
@@ -25,10 +27,14 @@ describe('StudentService (milestone 1 dashboard)', () => {
   const lessons = createMockRepository<Lesson>();
   const lessonProgress = createMockRepository<LessonProgress>();
   const moduleProgress = createMockRepository<ModuleProgress>();
+  const assessmentAttempts = createMockRepository<AssessmentAttempt>();
+  const certificates = createMockRepository<Certificate>();
 
   beforeEach(async () => {
     jest.clearAllMocks();
     moduleProgress.exist.mockResolvedValue(true);
+    assessmentAttempts.exist.mockResolvedValue(false);
+    certificates.exist.mockResolvedValue(false);
     const moduleRef: TestingModule = await Test.createTestingModule({
       providers: [
         StudentService,
@@ -44,6 +50,14 @@ describe('StudentService (milestone 1 dashboard)', () => {
         {
           provide: getRepositoryToken(ModuleProgress),
           useValue: moduleProgress,
+        },
+        {
+          provide: getRepositoryToken(AssessmentAttempt),
+          useValue: assessmentAttempts,
+        },
+        {
+          provide: getRepositoryToken(Certificate),
+          useValue: certificates,
         },
       ],
     }).compile();
@@ -127,7 +141,7 @@ describe('StudentService (milestone 1 dashboard)', () => {
       }),
     );
     expect(dashboard.progress).toEqual({
-      overallPercent: 67,
+      overallPercent: 45,
       lessonsDone: 2,
       lessonsTotal: 3,
     });
@@ -143,7 +157,7 @@ describe('StudentService (milestone 1 dashboard)', () => {
     expect(dashboard.catalogue).toEqual({
       modules: 2,
       lessons: 3,
-      estimatedMinutes: 50,
+      estimatedMinutes: 55,
       certificateOnPass: true,
     });
   });
@@ -166,6 +180,68 @@ describe('StudentService (milestone 1 dashboard)', () => {
 
     expect(dashboard.assessment.locked).toBe(false);
     expect(dashboard.assessment.message).toBe('Final assessment is unlocked');
+  });
+
+  it('caps progress at 90% until assessment is passed', async () => {
+    const graph = buildDashboardGraph();
+    students.findOne.mockResolvedValue(graph.student);
+    enrollments.findOne.mockResolvedValue(graph.enrollment);
+    modules.find.mockResolvedValue(graph.modules);
+    lessonProgress.find.mockResolvedValue(
+      graph.lessonProgress.map((row) => ({
+        ...row,
+        status: 'done' as const,
+        progressPercent: 100,
+      })),
+    );
+    moduleProgress.find.mockResolvedValue([
+      {
+        ...graph.moduleProgress[0],
+        status: 'complete' as const,
+        lessonsDone: 1,
+      },
+      {
+        ...graph.moduleProgress[1],
+        status: 'complete' as const,
+        lessonsDone: 2,
+      },
+    ]);
+
+    const dashboard = await service.getDashboard(FIXTURE_IDS.student);
+
+    expect(dashboard.progress.overallPercent).toBe(90);
+    expect(dashboard.progress.lessonsDone).toBe(3);
+  });
+
+  it('shows 100% progress after a passing assessment', async () => {
+    const graph = buildDashboardGraph();
+    students.findOne.mockResolvedValue(graph.student);
+    enrollments.findOne.mockResolvedValue(graph.enrollment);
+    modules.find.mockResolvedValue(graph.modules);
+    lessonProgress.find.mockResolvedValue(
+      graph.lessonProgress.map((row) => ({
+        ...row,
+        status: 'done' as const,
+        progressPercent: 100,
+      })),
+    );
+    moduleProgress.find.mockResolvedValue([
+      {
+        ...graph.moduleProgress[0],
+        status: 'complete' as const,
+        lessonsDone: 1,
+      },
+      {
+        ...graph.moduleProgress[1],
+        status: 'complete' as const,
+        lessonsDone: 2,
+      },
+    ]);
+    assessmentAttempts.exist.mockResolvedValue(true);
+
+    const dashboard = await service.getDashboard(FIXTURE_IDS.student);
+
+    expect(dashboard.progress.overallPercent).toBe(100);
   });
 
   it('throws when student is missing', async () => {

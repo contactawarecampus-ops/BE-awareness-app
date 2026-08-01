@@ -5,6 +5,8 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { toPublicStudent } from '../auth/mappers/public-student.mapper';
+import { AssessmentAttempt } from '../entities/assessment-attempt.entity';
+import { Certificate } from '../entities/certificate.entity';
 import { Course } from '../entities/course.entity';
 import { CourseModule } from '../entities/course-module.entity';
 import { Enrollment } from '../entities/enrollment.entity';
@@ -39,6 +41,10 @@ export class StudentService {
     private readonly lessonProgress: Repository<LessonProgress>,
     @InjectRepository(ModuleProgress)
     private readonly moduleProgress: Repository<ModuleProgress>,
+    @InjectRepository(AssessmentAttempt)
+    private readonly assessmentAttempts: Repository<AssessmentAttempt>,
+    @InjectRepository(Certificate)
+    private readonly certificates: Repository<Certificate>,
   ) {}
 
   /**
@@ -208,18 +214,26 @@ export class StudentService {
     const lessonIds = allLessons.map((l) => l.id);
     const moduleIds = modules.map((m) => m.id);
 
-    const [lessonProgRows, moduleProgRows] = await Promise.all([
-      lessonIds.length
-        ? this.lessonProgress.find({
-            where: { studentId, lessonId: In(lessonIds) },
-          })
-        : Promise.resolve([] as LessonProgress[]),
-      moduleIds.length
-        ? this.moduleProgress.find({
-            where: { studentId, moduleId: In(moduleIds) },
-          })
-        : Promise.resolve([] as ModuleProgress[]),
-    ]);
+    const [lessonProgRows, moduleProgRows, hasPassed, hasCertificate] =
+      await Promise.all([
+        lessonIds.length
+          ? this.lessonProgress.find({
+              where: { studentId, lessonId: In(lessonIds) },
+            })
+          : Promise.resolve([] as LessonProgress[]),
+        moduleIds.length
+          ? this.moduleProgress.find({
+              where: { studentId, moduleId: In(moduleIds) },
+            })
+          : Promise.resolve([] as ModuleProgress[]),
+        this.assessmentAttempts.exist({
+          where: { studentId, courseId: course.id, passed: true },
+        }),
+        this.certificates.exist({
+          where: { studentId, courseId: course.id },
+        }),
+      ]);
+    const courseComplete = hasPassed || hasCertificate;
 
     const lessonProgByLessonId = new Map(
       lessonProgRows.map((row) => [row.lessonId, row]),
@@ -278,7 +292,12 @@ export class StudentService {
 
     const lessonsDone = modulesDto.reduce((sum, m) => sum + m.lessonsDone, 0);
     const lessonsTotal = allLessons.length;
-    const overallPercent = computeOverallPercent(lessonsDone, lessonsTotal);
+    const modulesDone = modulesDto.filter((m) => m.status === 'complete').length;
+    const overallPercent = computeOverallPercent(
+      modulesDone,
+      modulesDto.length,
+      courseComplete,
+    );
 
     const currentLesson = allLessons.find((lesson) => {
       const lp = lessonProgByLessonId.get(lesson.id);
