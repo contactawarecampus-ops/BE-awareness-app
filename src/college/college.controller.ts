@@ -3,16 +3,19 @@ import {
   Controller,
   Get,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { CollegeAuthService } from './college-auth.service';
 import { CollegeInvitesService } from './college-invites.service';
+import { CollegeStudentsService } from './college-students.service';
 import { AcceptInviteDto } from './dto/accept-invite.dto';
 import { CollegeForgotPasswordDto } from './dto/college-forgot-password.dto';
 import { CollegeLoginDto } from './dto/college-login.dto';
 import { CollegeResetPasswordDto } from './dto/college-reset-password.dto';
+import { ListCollegeStudentsDto } from './dto/list-college-students.dto';
 import { RegisterCollegeDto } from './dto/register-college.dto';
 import { UploadInvitesDto } from './dto/upload-invites.dto';
 import { CollegeJwtAuthGuard } from './guards/college-jwt-auth.guard';
@@ -23,6 +26,7 @@ export class CollegeController {
   constructor(
     private readonly collegeAuth: CollegeAuthService,
     private readonly invites: CollegeInvitesService,
+    private readonly collegeStudents: CollegeStudentsService,
   ) {}
 
   /** Public — pilot registration (creates inactive college + staff contact) */
@@ -54,6 +58,16 @@ export class CollegeController {
   @UseGuards(CollegeJwtAuthGuard)
   me(@CurrentUser() user: CollegeAuthUser) {
     return this.collegeAuth.me(user.id);
+  }
+
+  /** Staff — enrolled students for a programme (default: HIV). */
+  @Get('students')
+  @UseGuards(CollegeJwtAuthGuard)
+  listStudents(
+    @CurrentUser() user: CollegeAuthUser,
+    @Query() query: ListCollegeStudentsDto,
+  ) {
+    return this.collegeStudents.listStudents(user.collegeId, query);
   }
 
   /** Staff — upload student emails (any domain). Claim/merge by email. */

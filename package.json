@@ -20,6 +20,7 @@
     "test:e2e": "NODE_ENV=test jest --config ./test/jest-e2e.json --runInBand",
     "test:milestone": "npm test && npm run test:e2e",
     "seed": "ts-node -r tsconfig-paths/register scripts/run-seed.ts",
+    "seed:roster": "ts-node -r tsconfig-paths/register scripts/seed-college-roster.ts",
     "activate-college": "ts-node -r tsconfig-paths/register scripts/activate-college.ts"
   },
   "dependencies": {
