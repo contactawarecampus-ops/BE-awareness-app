@@ -171,10 +171,10 @@ export const ASSESSMENT_QUESTIONS: SeedAssessmentQuestion[] = [
     slug: 'fa-q19',
     sortOrder: 19,
     statement:
-      'Your college receives your individual quiz and assessment answer choices.',
+      'Your college receives your individual final-assessment answer choices.',
     correctIsTrue: false,
     feedback:
-      'Colleges see completion and aggregate outcomes — not which options you picked on each question.',
+      'Colleges see completion and aggregate pass/fail — not which options you picked on each question.',
   },
   {
     slug: 'fa-q20',

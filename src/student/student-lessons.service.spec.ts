@@ -132,12 +132,17 @@ describe('StudentLessonsService', () => {
       const result = await service.getLesson(FIXTURE_IDS.student, 'm2-l2');
 
       expect(result.lesson.id).toBe('m2-l2');
-      expect(result.lesson.callout).toContain('Absence of symptoms');
+      expect(result.lesson.callout).toEqual(
+        expect.objectContaining({
+          title: 'Worth remembering',
+          body: expect.stringContaining('Absence of symptoms'),
+        }),
+      );
       expect(result.lesson.tryIt?.options).toHaveLength(2);
       expect(result.module.lessonNumber).toBe(2);
       expect(result.module.lessons).toHaveLength(2);
       expect(result.nextLesson).toBeNull();
-      expect(result.quizAvailable).toBe(true);
+      expect(result.quizAvailable).toBe(false);
       expect(enrollments.exist).toHaveBeenCalledWith({
         where: { studentId: FIXTURE_IDS.student, courseId: course.id },
       });

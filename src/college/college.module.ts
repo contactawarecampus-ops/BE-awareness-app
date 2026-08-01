@@ -4,16 +4,38 @@ import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from '../auth/auth.module';
+import { AssessmentAttempt } from '../entities/assessment-attempt.entity';
+import { Certificate } from '../entities/certificate.entity';
 import { College } from '../entities/college.entity';
 import { CollegeStaff } from '../entities/college-staff.entity';
+import { Course } from '../entities/course.entity';
+import { CourseModule } from '../entities/course-module.entity';
+import { Enrollment } from '../entities/enrollment.entity';
+import { ModuleProgress } from '../entities/module-progress.entity';
 import { StaffPasswordResetToken } from '../entities/staff-password-reset-token.entity';
+import { Student } from '../entities/student.entity';
+import { StudentInvitation } from '../entities/student-invitation.entity';
 import { CollegeAuthService } from './college-auth.service';
 import { CollegeController } from './college.controller';
+import { CollegeInvitesService } from './college-invites.service';
+import { CollegeStudentsService } from './college-students.service';
 import { CollegeJwtStrategy } from './strategies/college-jwt.strategy';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([College, CollegeStaff, StaffPasswordResetToken]),
+    TypeOrmModule.forFeature([
+      College,
+      CollegeStaff,
+      StaffPasswordResetToken,
+      Student,
+      StudentInvitation,
+      Enrollment,
+      Course,
+      CourseModule,
+      ModuleProgress,
+      Certificate,
+      AssessmentAttempt,
+    ]),
     PassportModule.register({ defaultStrategy: 'college-jwt' }),
     JwtModule.registerAsync({
       imports: [ConfigModule],
@@ -31,7 +53,12 @@ import { CollegeJwtStrategy } from './strategies/college-jwt.strategy';
     AuthModule,
   ],
   controllers: [CollegeController],
-  providers: [CollegeAuthService, CollegeJwtStrategy],
-  exports: [CollegeAuthService],
+  providers: [
+    CollegeAuthService,
+    CollegeInvitesService,
+    CollegeStudentsService,
+    CollegeJwtStrategy,
+  ],
+  exports: [CollegeAuthService, CollegeInvitesService, CollegeStudentsService],
 })
 export class CollegeModule {}

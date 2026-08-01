@@ -3,6 +3,10 @@ import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import * as bcrypt from 'bcrypt';
 import { Repository } from 'typeorm';
+import {
+  INDEPENDENT_COLLEGE_DOMAIN,
+  INDEPENDENT_COLLEGE_NAME,
+} from '../common/constants/independent-college';
 import { College } from '../entities/college.entity';
 import { CollegeStaff } from '../entities/college-staff.entity';
 import { Course } from '../entities/course.entity';
@@ -83,11 +87,11 @@ export class SeedService implements OnModuleInit {
     this.logger.log('Seeding AwareCampus courses catalogue + demo student…');
 
     const college = await this.ensureCollege();
+    await this.ensureIndependentCollege();
     const courseBySlug = await this.ensureCoursesCatalogue();
     const hivCourse = courseBySlug.get(HIV_COURSE_SLUG)!;
     const { lessonBySlug, moduleBySlug, createdContent } =
       await this.ensureHivContent(hivCourse.id);
-    await this.ensureQuizQuestions(moduleBySlug);
     await this.ensureAssessmentQuestions(hivCourse.id);
     await this.ensureResourceLinks();
     await this.ensureFaqEntries();
@@ -110,18 +114,46 @@ export class SeedService implements OnModuleInit {
       where: { emailDomain: 'democollege.edu' },
     });
     if (existing) {
+      existing.isIndependentPool = false;
       if (!existing.active) {
         existing.active = true;
         existing.activatedAt = existing.activatedAt ?? new Date();
-        return this.colleges.save(existing);
       }
-      return existing;
+      return this.colleges.save(existing);
     }
     return this.colleges.save(
       this.colleges.create({
         name: 'Demo College of Karnataka',
         emailDomain: 'democollege.edu',
         active: true,
+        isIndependentPool: false,
+        activatedAt: new Date(),
+        registrationMessage: null,
+      }),
+    );
+  }
+
+  private async ensureIndependentCollege(): Promise<College> {
+    const existing = await this.colleges.findOne({
+      where: [
+        { emailDomain: INDEPENDENT_COLLEGE_DOMAIN },
+        { isIndependentPool: true },
+      ],
+    });
+    if (existing) {
+      existing.name = INDEPENDENT_COLLEGE_NAME;
+      existing.emailDomain = INDEPENDENT_COLLEGE_DOMAIN;
+      existing.active = true;
+      existing.isIndependentPool = true;
+      existing.activatedAt = existing.activatedAt ?? new Date();
+      return this.colleges.save(existing);
+    }
+    return this.colleges.save(
+      this.colleges.create({
+        name: INDEPENDENT_COLLEGE_NAME,
+        emailDomain: INDEPENDENT_COLLEGE_DOMAIN,
+        active: true,
+        isIndependentPool: true,
         activatedAt: new Date(),
         registrationMessage: null,
       }),
@@ -203,16 +235,37 @@ export class SeedService implements OnModuleInit {
         where: { courseId },
         relations: ['lessons'],
       });
-      for (const mod of modules) {
+      const seedMods = hivSeed.modules ?? [];
+      for (const seedMod of seedMods) {
+        let mod = modules.find((m) => m.slug === seedMod.slug);
+        if (!mod) {
+          continue;
+        }
+        mod.title = seedMod.title;
+        mod.description = seedMod.description;
+        mod.minutes = seedMod.minutes;
+        mod.reviewState = seedMod.reviewState;
+        mod.number = seedMod.number;
+        mod = await this.modules.save(mod);
         moduleBySlug.set(mod.slug, mod);
-        for (const lesson of mod.lessons ?? []) {
-          const content = LESSON_CONTENT_BY_SLUG[lesson.slug];
-          if (content && (!lesson.body?.length || !lesson.callout)) {
+
+        for (let i = 0; i < seedMod.lessons.length; i++) {
+          const seedLesson = seedMod.lessons[i];
+          const content = LESSON_CONTENT_BY_SLUG[seedLesson.slug];
+          let lesson = (mod.lessons ?? []).find((l) => l.slug === seedLesson.slug);
+          if (!lesson) {
+            continue;
+          }
+          lesson.title = seedLesson.title;
+          lesson.kind = seedLesson.kind;
+          lesson.minutes = seedLesson.minutes;
+          lesson.sortOrder = i + 1;
+          if (content) {
             lesson.body = content.body;
             lesson.callout = content.callout;
             lesson.tryIt = content.tryIt;
-            await this.lessons.save(lesson);
           }
+          lesson = await this.lessons.save(lesson);
           lessonBySlug.set(lesson.slug, lesson);
         }
       }
@@ -434,7 +487,7 @@ export class SeedService implements OnModuleInit {
         moduleId: moduleBySlug.get('m1')!.id,
         status: 'complete',
         lessonsDone: 4,
-        quizScore: '5 / 5',
+        quizScore: null,
       }),
       this.moduleProgress.create({
         studentId,

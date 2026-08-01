@@ -28,7 +28,7 @@ describe('Student dashboard milestone API (e2e)', () => {
     },
     course: {
       id: FIXTURE_IDS.course,
-      title: 'HIV & Sexual Health',
+      title: 'HIV & Sexual Health Awareness',
       estimatedMinutes: 50,
       passThresholdPercent: 70,
       certificateOnPass: true,
@@ -47,9 +47,9 @@ describe('Student dashboard milestone API (e2e)', () => {
     assessment: {
       locked: true,
       unlocksAfter: 'all_modules',
-      passThresholdPercent: 70,
-      message: 'Final assessment unlocks after all modules',
-      detail: 'Complete remaining modules and their quizzes to sit the assessment. You need 70% to earn your certificate.',
+      passThresholdPercent: 80,
+      message: 'Final assessment unlocks after all lessons',
+      detail: 'Complete all lessons to unlock the final assessment. You need 80% to earn your certificate.',
     },
     progress: {
       overallPercent: 38,
@@ -141,7 +141,7 @@ describe('Student dashboard milestone API (e2e)', () => {
           {
             id: FIXTURE_IDS.course,
             slug: 'hiv-sexual-health',
-            title: 'HIV & Sexual Health',
+            title: 'HIV & Sexual Health Awareness',
             status: 'available',
             lessonCount: 16,
             estimatedMinutes: 50,
@@ -157,7 +157,7 @@ describe('Student dashboard milestone API (e2e)', () => {
         .set('Authorization', 'Bearer test-token')
         .expect(200);
 
-      expect(res.body.courses[0].title).toBe('HIV & Sexual Health');
+      expect(res.body.courses[0].title).toBe('HIV & Sexual Health Awareness');
       expect(res.body.courses[0].action).toBe('start_program');
       expect(mocks.student.listCourses).toHaveBeenCalledWith(FIXTURE_IDS.student);
     });

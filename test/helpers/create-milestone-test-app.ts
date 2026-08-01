@@ -9,7 +9,6 @@ import { JwtAuthGuard } from '../../src/auth/guards/jwt-auth.guard';
 import { StudentAssessmentService } from '../../src/student/student-assessment.service';
 import { StudentController } from '../../src/student/student.controller';
 import { StudentLessonsService } from '../../src/student/student-lessons.service';
-import { StudentQuizService } from '../../src/student/student-quiz.service';
 import { StudentResourcesService } from '../../src/student/student-resources.service';
 import { StudentService } from '../../src/student/student.service';
 import { FIXTURE_IDS } from '../../src/testing/fixtures';
@@ -33,10 +32,6 @@ export type MilestoneMocks = {
   lessons: {
     getLesson: jest.Mock;
     completeLesson: jest.Mock;
-  };
-  quizzes: {
-    getQuiz: jest.Mock;
-    submitQuiz: jest.Mock;
   };
   assessment: {
     getAssessment: jest.Mock;
@@ -82,10 +77,6 @@ export async function createMilestoneTestApp(): Promise<{
       getLesson: jest.fn(),
       completeLesson: jest.fn(),
     },
-    quizzes: {
-      getQuiz: jest.fn(),
-      submitQuiz: jest.fn(),
-    },
     assessment: {
       getAssessment: jest.fn(),
       submitAssessment: jest.fn(),
@@ -116,7 +107,6 @@ export async function createMilestoneTestApp(): Promise<{
       { provide: AuthService, useValue: mocks.auth },
       { provide: StudentService, useValue: mocks.student },
       { provide: StudentLessonsService, useValue: mocks.lessons },
-      { provide: StudentQuizService, useValue: mocks.quizzes },
       { provide: StudentAssessmentService, useValue: mocks.assessment },
       { provide: StudentResourcesService, useValue: mocks.resources },
     ],

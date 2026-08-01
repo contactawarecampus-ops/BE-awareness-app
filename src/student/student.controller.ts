@@ -14,12 +14,10 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 import type { AuthUser } from '../common/decorators/current-user.decorator';
 import { SubmitAskDto } from './dto/submit-ask.dto';
 import { SubmitAssessmentDto } from './dto/submit-assessment.dto';
-import { SubmitQuizDto } from './dto/submit-quiz.dto';
 import { UpdatePreferencesDto } from './dto/update-preferences.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { StudentAssessmentService } from './student-assessment.service';
 import { StudentLessonsService } from './student-lessons.service';
-import { StudentQuizService } from './student-quiz.service';
 import { StudentResourcesService } from './student-resources.service';
 import { StudentService } from './student.service';
 
@@ -29,7 +27,6 @@ export class StudentController {
   constructor(
     private readonly student: StudentService,
     private readonly lessons: StudentLessonsService,
-    private readonly quizzes: StudentQuizService,
     private readonly assessment: StudentAssessmentService,
     private readonly resources: StudentResourcesService,
   ) {}
@@ -82,26 +79,6 @@ export class StudentController {
     @Param('lessonSlug') lessonSlug: string,
   ) {
     return this.lessons.completeLesson(user.id, lessonSlug);
-  }
-
-  @Throttle({ default: { limit: 60, ttl: 60_000 } })
-  @Get('modules/:moduleId/quiz')
-  getQuiz(
-    @CurrentUser() user: AuthUser,
-    @Param('moduleId') moduleId: string,
-  ) {
-    return this.quizzes.getQuiz(user.id, moduleId);
-  }
-
-  @Throttle({ default: { limit: 20, ttl: 60_000 } })
-  @HttpCode(200)
-  @Post('modules/:moduleId/quiz/submit')
-  submitQuiz(
-    @CurrentUser() user: AuthUser,
-    @Param('moduleId') moduleId: string,
-    @Body() dto: SubmitQuizDto,
-  ) {
-    return this.quizzes.submitQuiz(user.id, moduleId, dto);
   }
 
   @Throttle({ default: { limit: 30, ttl: 60_000 } })

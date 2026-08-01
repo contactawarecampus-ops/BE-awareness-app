@@ -83,28 +83,17 @@ describe('AuthService (auth + onboarding)', () => {
   });
 
   describe('resolveCollegeByEmail', () => {
-    it('returns recognised college for partner domain', async () => {
+    it('never maps students by email domain (invites own college membership)', async () => {
       const college = buildCollege();
       colleges.findOne.mockResolvedValue(college);
 
       await expect(
-        service.resolveCollegeByEmail('  You@DemoCollege.EDU '),
+        service.resolveCollegeByEmail('you@democollege.edu'),
       ).resolves.toEqual({
-        recognised: true,
-        college: {
-          id: college.id,
-          name: college.name,
-          emailDomain: college.emailDomain,
-        },
+        recognised: false,
+        independentAllowed: true,
       });
-    });
-
-    it('returns unrecognised for unknown domain', async () => {
-      colleges.findOne.mockResolvedValue(null);
-
-      await expect(
-        service.resolveCollegeByEmail('you@gmail.com'),
-      ).resolves.toEqual({ recognised: false });
+      expect(colleges.findOne).not.toHaveBeenCalled();
     });
   });
 
@@ -116,16 +105,21 @@ describe('AuthService (auth + onboarding)', () => {
       privacyAccepted: true as const,
     };
 
-    it('creates student, accepts privacy policy, enrolls, returns token', async () => {
-      const college = buildCollege();
-      colleges.findOne.mockResolvedValue(college);
+    it('creates student in Independent pool (college attach is invite-only)', async () => {
+      const indie = buildCollege({
+        id: 'indie-1',
+        name: 'Independent Learners',
+        emailDomain: 'independent.awarecampus',
+        isIndependentPool: true,
+      });
+      colleges.findOne.mockResolvedValue(indie);
       students.findOne.mockResolvedValue(null);
       (bcrypt.hash as jest.Mock).mockResolvedValue('hashed');
       students.create.mockImplementation((v) => v);
       students.save.mockImplementation(async (v) => ({
         ...v,
         id: 'new-student',
-        collegeId: college.id,
+        collegeId: indie.id,
       }));
       courses.findOne.mockResolvedValue(buildCourse());
       enrollments.findOne.mockResolvedValue(null);
@@ -146,39 +140,23 @@ describe('AuthService (auth + onboarding)', () => {
           firstName: 'Ananya',
           lastName: 'Rao',
           email: 'new@democollege.edu',
+          collegeId: indie.id,
           privacyPolicyAcceptedAt: expect.any(Date),
           privacyContractAcceptedAt: null,
           onboardingCompletedAt: null,
         }),
       );
       expect(enrollments.save).toHaveBeenCalled();
-      expect(moduleProgress.save).toHaveBeenCalledWith(
-        expect.objectContaining({
-          status: 'in_progress',
-          moduleId: 'm1-id',
-        }),
-      );
-      expect(lessonProgress.save).toHaveBeenCalledWith(
-        expect.objectContaining({
-          status: 'current',
-          lessonId: 'l1-id',
-        }),
-      );
       expect(result.accessToken).toBe('jwt-token');
       expect(result.student.privacyPolicyAccepted).toBe(true);
       expect(result.student.onboardingCompleted).toBe(false);
-    });
-
-    it('rejects non-partner email', async () => {
-      colleges.findOne.mockResolvedValue(null);
-
-      await expect(service.register(validDto)).rejects.toBeInstanceOf(
-        BadRequestException,
-      );
+      expect(result.student.affiliation).toBe('independent');
     });
 
     it('rejects weak password', async () => {
-      colleges.findOne.mockResolvedValue(buildCollege());
+      colleges.findOne.mockResolvedValue(
+        buildCollege({ isIndependentPool: true }),
+      );
 
       await expect(
         service.register({ ...validDto, password: 'password' }),
@@ -186,7 +164,9 @@ describe('AuthService (auth + onboarding)', () => {
     });
 
     it('rejects duplicate email without confirming the account exists', async () => {
-      colleges.findOne.mockResolvedValue(buildCollege());
+      colleges.findOne.mockResolvedValue(
+        buildCollege({ isIndependentPool: true }),
+      );
       (bcrypt.hash as jest.Mock).mockResolvedValue('hashed');
       students.findOne.mockResolvedValue(buildStudent());
 
@@ -198,7 +178,9 @@ describe('AuthService (auth + onboarding)', () => {
     });
 
     it('hashes password even when email already exists (timing hardening)', async () => {
-      colleges.findOne.mockResolvedValue(buildCollege());
+      colleges.findOne.mockResolvedValue(
+        buildCollege({ isIndependentPool: true }),
+      );
       (bcrypt.hash as jest.Mock).mockResolvedValue('hashed');
       students.findOne.mockResolvedValue(buildStudent());
 

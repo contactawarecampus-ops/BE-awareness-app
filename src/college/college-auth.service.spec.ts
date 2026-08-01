@@ -69,6 +69,7 @@ describe('CollegeAuthService', () => {
         name: 'Pilot College',
         emailDomain: 'pilot.edu',
         active: false,
+        isIndependentPool: false,
       }),
     );
     expect(staff.save).toHaveBeenCalledWith(

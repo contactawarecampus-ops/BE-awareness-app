@@ -20,14 +20,10 @@ describe('Auth + onboarding APIs (e2e)', () => {
   });
 
   describe('GET /api/auth/college-lookup', () => {
-    it('returns recognised college for partner email', async () => {
+    it('does not map students by domain', async () => {
       mocks.auth.resolveCollegeByEmail.mockResolvedValue({
-        recognised: true,
-        college: {
-          id: FIXTURE_IDS.college,
-          name: 'Demo College of Karnataka',
-          emailDomain: 'democollege.edu',
-        },
+        recognised: false,
+        independentAllowed: true,
       });
 
       const res = await request(app.getHttpServer())
@@ -35,7 +31,7 @@ describe('Auth + onboarding APIs (e2e)', () => {
         .query({ email: 'you@democollege.edu' })
         .expect(200);
 
-      expect(res.body.recognised).toBe(true);
+      expect(res.body.recognised).toBe(false);
       expect(mocks.auth.resolveCollegeByEmail).toHaveBeenCalledWith(
         'you@democollege.edu',
       );

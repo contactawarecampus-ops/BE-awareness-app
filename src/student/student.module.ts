@@ -14,14 +14,12 @@ import {
   Lesson,
   LessonProgress,
   ModuleProgress,
-  QuizQuestion,
   ResourceLink,
   Student,
 } from '../entities';
 import { StudentAssessmentService } from './student-assessment.service';
 import { StudentController } from './student.controller';
 import { StudentLessonsService } from './student-lessons.service';
-import { StudentQuizService } from './student-quiz.service';
 import { StudentResourcesService } from './student-resources.service';
 import { StudentService } from './student.service';
 
@@ -36,7 +34,6 @@ import { StudentService } from './student.service';
       Lesson,
       LessonProgress,
       ModuleProgress,
-      QuizQuestion,
       AssessmentQuestion,
       AssessmentAttempt,
       Certificate,
@@ -50,7 +47,6 @@ import { StudentService } from './student.service';
   providers: [
     StudentService,
     StudentLessonsService,
-    StudentQuizService,
     StudentAssessmentService,
     StudentResourcesService,
   ],

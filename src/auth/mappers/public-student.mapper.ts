@@ -13,14 +13,18 @@ export type PublicStudent = {
   privacyPolicyAccepted: boolean;
   privacyContractAccepted: boolean;
   onboardingCompleted: boolean;
+  /** Partner college vs Independent Learners pool */
+  affiliation: 'college' | 'independent';
   college: {
     id: string;
     name: string;
     emailDomain: string;
+    isIndependentPool: boolean;
   };
 };
 
 export function toPublicStudent(student: Student): PublicStudent {
+  const isIndependent = Boolean(student.college?.isIndependentPool);
   return {
     id: student.id,
     firstName: student.firstName,
@@ -33,10 +37,12 @@ export function toPublicStudent(student: Student): PublicStudent {
     privacyPolicyAccepted: Boolean(student.privacyPolicyAcceptedAt),
     privacyContractAccepted: Boolean(student.privacyContractAcceptedAt),
     onboardingCompleted: Boolean(student.onboardingCompletedAt),
+    affiliation: isIndependent ? 'independent' : 'college',
     college: {
       id: student.college.id,
       name: student.college.name,
       emailDomain: student.college.emailDomain,
+      isIndependentPool: isIndependent,
     },
   };
 }

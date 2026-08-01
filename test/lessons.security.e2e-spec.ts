@@ -65,7 +65,7 @@ describe('Student lessons security (e2e)', () => {
         status: 'done',
         studentId: 'other-student',
         lessonsDone: 99,
-        quizUnlocked: true,
+        quizUnlocked: false,
       })
       .expect(200);
 

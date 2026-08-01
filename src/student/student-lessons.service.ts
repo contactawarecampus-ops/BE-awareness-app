@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, In, Repository } from 'typeorm';
+import { DataSource, EntityManager, In, Repository } from 'typeorm';
 import { CourseModule } from '../entities/course-module.entity';
 import { Enrollment } from '../entities/enrollment.entity';
 import { Lesson } from '../entities/lesson.entity';
@@ -96,7 +96,9 @@ export class StudentLessonsService {
         minutesRemaining:
           ownProgress?.minutesRemaining ?? lesson.minutes,
         body: lesson.body ?? [],
-        callout: lesson.callout,
+        callout: lesson.callout
+          ? { title: 'Worth remembering', body: lesson.callout }
+          : null,
         tryIt: lesson.tryIt,
       },
       module: {
@@ -124,13 +126,13 @@ export class StudentLessonsService {
             status: (nextProgress?.status ?? 'locked') as LessonProgressStatus,
           }
         : null,
-      quizAvailable: next === null,
-    };
+      quizAvailable: false, // legacy field — module quizzes removed; final assessment only
+      };
   }
 
   /**
    * Idempotent complete inside a transaction — updates lesson + unlocks next,
-   * and recalculates module progress with a single COUNT query.
+   * and marks the module complete when all lessons are done (no module quiz).
    */
   async completeLesson(studentId: string, lessonSlug: string) {
     const slug = this.assertSlug(lessonSlug);
@@ -235,11 +237,34 @@ export class StudentLessonsService {
         if (moduleProgress.status === 'locked') {
           moduleProgress.status = 'in_progress';
         }
-        // Module stays in_progress until the quiz is submitted
       }
-      await moduleProgressRepo.save(moduleProgress);
 
       const lessonsComplete = lessonsDone >= siblings.length;
+      let nextLessonDto: {
+        id: string;
+        title: string;
+        status: 'current';
+      } | null = next
+        ? { id: next.slug, title: next.title, status: 'current' as const }
+        : null;
+
+      if (lessonsComplete) {
+        moduleProgress.status = 'complete';
+        await moduleProgressRepo.save(moduleProgress);
+
+        if (!next) {
+          const unlocked = await this.unlockNextModuleInTx(
+            studentId,
+            lesson.module,
+            manager,
+          );
+          if (unlocked) {
+            nextLessonDto = unlocked;
+          }
+        }
+      } else {
+        await moduleProgressRepo.save(moduleProgress);
+      }
 
       return {
         lessonId: lesson.slug,
@@ -247,14 +272,84 @@ export class StudentLessonsService {
         moduleId: lesson.module.slug,
         lessonsDone,
         lessonsTotal: siblings.length,
-        /** All lessons done — quiz still required for module complete */
         moduleComplete: lessonsComplete,
-        nextLesson: next
-          ? { id: next.slug, title: next.title, status: 'current' as const }
-          : null,
-        quizUnlocked: next === null && lessonsComplete,
+        nextLesson: nextLessonDto,
+        quizUnlocked: false, // legacy — module quizzes removed
       };
     });
+  }
+
+  /** After a module’s lessons are done, open the next module’s first lesson. */
+  private async unlockNextModuleInTx(
+    studentId: string,
+    current: Pick<CourseModule, 'id' | 'number' | 'courseId'>,
+    manager: EntityManager,
+  ) {
+    const modulesRepo = manager.getRepository(CourseModule);
+    const lessonsRepo = manager.getRepository(Lesson);
+    const lessonProgressRepo = manager.getRepository(LessonProgress);
+    const moduleProgressRepo = manager.getRepository(ModuleProgress);
+
+    const nextMod = await modulesRepo.findOne({
+      where: { courseId: current.courseId, number: current.number + 1 },
+      select: ['id', 'slug', 'number', 'title'],
+    });
+    if (!nextMod) {
+      return null;
+    }
+
+    let nextProgress = await moduleProgressRepo.findOne({
+      where: { studentId, moduleId: nextMod.id },
+      lock: { mode: 'pessimistic_write' },
+    });
+    if (!nextProgress) {
+      nextProgress = moduleProgressRepo.create({
+        studentId,
+        moduleId: nextMod.id,
+        status: 'in_progress',
+        lessonsDone: 0,
+        quizScore: null,
+      });
+      await moduleProgressRepo.save(nextProgress);
+    } else if (nextProgress.status === 'locked') {
+      nextProgress.status = 'in_progress';
+      await moduleProgressRepo.save(nextProgress);
+    }
+
+    const firstLesson = await lessonsRepo.findOne({
+      where: { moduleId: nextMod.id },
+      order: { sortOrder: 'ASC' },
+      select: ['id', 'slug', 'title'],
+    });
+    if (!firstLesson) {
+      return null;
+    }
+
+    let lp = await lessonProgressRepo.findOne({
+      where: { studentId, lessonId: firstLesson.id },
+      lock: { mode: 'pessimistic_write' },
+    });
+    if (!lp) {
+      lp = lessonProgressRepo.create({
+        studentId,
+        lessonId: firstLesson.id,
+        status: 'current',
+        progressPercent: 0,
+        minutesRemaining: null,
+        completedAt: null,
+      });
+      await lessonProgressRepo.save(lp);
+    } else if (lp.status === 'locked') {
+      lp.status = 'current';
+      lp.progressPercent = 0;
+      await lessonProgressRepo.save(lp);
+    }
+
+    return {
+      id: firstLesson.slug,
+      title: firstLesson.title,
+      status: 'current' as const,
+    };
   }
 
   private assertSlug(slug: string): string {

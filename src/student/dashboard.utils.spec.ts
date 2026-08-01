@@ -6,12 +6,25 @@ import {
 
 describe('dashboard.utils', () => {
   describe('computeOverallPercent', () => {
-    it('rounds half up from lessons ratio', () => {
-      expect(computeOverallPercent(6, 16)).toBe(38);
+    it('gives each completed module an equal share of 90%', () => {
+      expect(computeOverallPercent(0, 4)).toBe(0);
+      expect(computeOverallPercent(1, 4)).toBe(23);
+      expect(computeOverallPercent(2, 4)).toBe(45);
+      expect(computeOverallPercent(3, 4)).toBe(68);
+      expect(computeOverallPercent(4, 4)).toBe(90);
     });
 
-    it('returns 0 when there are no lessons', () => {
+    it('returns 0 when there are no modules', () => {
       expect(computeOverallPercent(0, 0)).toBe(0);
+    });
+
+    it('stays at 90% while certification is pending', () => {
+      expect(computeOverallPercent(4, 4, false)).toBe(90);
+    });
+
+    it('returns 100% only after a pass or certificate', () => {
+      expect(computeOverallPercent(4, 4, true)).toBe(100);
+      expect(computeOverallPercent(0, 4, true)).toBe(100);
     });
   });
 
