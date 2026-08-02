@@ -20,6 +20,7 @@ import { CollegeAnalyticsQueryDto } from './dto/college-analytics-query.dto';
 import { CollegeForgotPasswordDto } from './dto/college-forgot-password.dto';
 import { CollegeLoginDto } from './dto/college-login.dto';
 import { CollegeResetPasswordDto } from './dto/college-reset-password.dto';
+import { ListCollegeInvitationsDto } from './dto/list-college-invitations.dto';
 import { ListCollegeStudentsDto } from './dto/list-college-students.dto';
 import { RegisterCollegeDto } from './dto/register-college.dto';
 import { UploadInvitesDto } from './dto/upload-invites.dto';
@@ -115,7 +116,35 @@ export class CollegeController {
     return this.collegeReports.getProgrammeReport(user.collegeId, courseSlug);
   }
 
-  /** Staff — upload student emails (any domain). Claim/merge by email. */
+  /** Staff — start async invite upload job (max 1000; one active job per college). */
+  @Post('invitations/jobs')
+  @UseGuards(CollegeJwtAuthGuard)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  createInviteUploadJob(
+    @CurrentUser() user: CollegeAuthUser,
+    @Body() dto: UploadInvitesDto,
+  ) {
+    return this.invites.createUploadJob(user.collegeId, dto);
+  }
+
+  /** Staff — active upload job for this college (if any). */
+  @Get('invitations/jobs/active')
+  @UseGuards(CollegeJwtAuthGuard)
+  getActiveInviteUploadJob(@CurrentUser() user: CollegeAuthUser) {
+    return this.invites.getActiveUploadJob(user.collegeId);
+  }
+
+  /** Staff — poll upload job progress. */
+  @Get('invitations/jobs/:jobId')
+  @UseGuards(CollegeJwtAuthGuard)
+  getInviteUploadJob(
+    @CurrentUser() user: CollegeAuthUser,
+    @Param('jobId') jobId: string,
+  ) {
+    return this.invites.getUploadJob(user.collegeId, jobId);
+  }
+
+  /** Staff — upload student emails via async job (same as /invitations/jobs). */
   @Post('invitations')
   @UseGuards(CollegeJwtAuthGuard)
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
@@ -123,13 +152,27 @@ export class CollegeController {
     @CurrentUser() user: CollegeAuthUser,
     @Body() dto: UploadInvitesDto,
   ) {
-    return this.invites.uploadInvites(user.collegeId, dto);
+    return this.invites.createUploadJob(user.collegeId, dto);
   }
 
   @Get('invitations')
   @UseGuards(CollegeJwtAuthGuard)
-  listInvites(@CurrentUser() user: CollegeAuthUser) {
-    return this.invites.listInvitations(user.collegeId);
+  listInvites(
+    @CurrentUser() user: CollegeAuthUser,
+    @Query() query: ListCollegeInvitationsDto,
+  ) {
+    return this.invites.listInvitations(user.collegeId, query);
+  }
+
+  /** Staff — resend a pending invitation email. */
+  @Post('invitations/:id/resend')
+  @UseGuards(CollegeJwtAuthGuard)
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  resendInvite(
+    @CurrentUser() user: CollegeAuthUser,
+    @Param('id') id: string,
+  ) {
+    return this.invites.resendInvitation(user.collegeId, id);
   }
 
   /** Public — student accepts invite link and creates account */

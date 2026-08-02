@@ -61,18 +61,8 @@ export class CollegeAuthService {
     const collegeName = sanitizePlainText(dto.collegeName).slice(0, 160);
     const contactName = sanitizePlainText(dto.contactName).slice(0, 120);
     const workEmail = sanitizePlainText(dto.workEmail).toLowerCase().slice(0, 254);
-    const emailDomain = dto.emailDomain.trim().toLowerCase();
+    const contactPhone = sanitizePlainText(dto.contactPhone).slice(0, 32);
     const message = sanitizePlainText(dto.message).slice(0, 2000);
-
-    const existingDomain = await this.colleges.findOne({
-      where: { emailDomain },
-      select: ['id'],
-    });
-    if (existingDomain) {
-      throw new ConflictException(
-        'A college with this student email domain is already registered',
-      );
-    }
 
     const existingName = await this.colleges.findOne({
       where: { name: collegeName },
@@ -94,10 +84,14 @@ export class CollegeAuthService {
       );
     }
 
+    // Keep a unique placeholder domain for DB uniqueness; student mapping is invite-based.
+    const emailDomain = await this.allocateRegistrationDomain(workEmail);
+
     const college = await this.colleges.save(
       this.colleges.create({
         name: collegeName,
         emailDomain,
+        contactPhone,
         active: false,
         isIndependentPool: false,
         registrationMessage: message,
@@ -117,10 +111,36 @@ export class CollegeAuthService {
     );
 
     this.logger.log(
-      `College registered (inactive): ${college.name} [${college.emailDomain}] contact=${workEmail}`,
+      `College registered (inactive): ${college.name} contact=${workEmail} phone=${contactPhone}`,
     );
 
     return { message: REGISTER_MESSAGE, registered: true as const };
+  }
+
+  /** Unique placeholder for colleges.emailDomain (not used for student signup). */
+  private async allocateRegistrationDomain(workEmail: string): Promise<string> {
+    const at = workEmail.lastIndexOf('@');
+    const base =
+      at > 0
+        ? workEmail
+            .slice(at + 1)
+            .toLowerCase()
+            .replace(/[^a-z0-9.-]/g, '')
+            .slice(0, 180)
+        : 'college';
+    const safeBase = base.length >= 3 ? base : 'college.local';
+
+    for (let i = 0; i < 8; i += 1) {
+      const candidate =
+        i === 0 ? safeBase : `${safeBase}.reg${Date.now().toString(36)}${i}`;
+      const taken = await this.colleges.findOne({
+        where: { emailDomain: candidate },
+        select: ['id'],
+      });
+      if (!taken) return candidate;
+    }
+
+    return `college.reg.${Date.now().toString(36)}.${Math.random().toString(36).slice(2, 8)}`;
   }
 
   /**

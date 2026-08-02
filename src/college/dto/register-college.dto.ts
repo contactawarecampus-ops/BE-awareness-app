@@ -7,15 +7,6 @@ import {
   MinLength,
 } from 'class-validator';
 
-function normalizeDomain(value: unknown): unknown {
-  if (typeof value !== 'string') return value;
-  return value
-    .trim()
-    .toLowerCase()
-    .replace(/^@+/, '')
-    .replace(/\.+$/, '');
-}
-
 export class RegisterCollegeDto {
   @Transform(({ value }) =>
     typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : value,
@@ -40,19 +31,17 @@ export class RegisterCollegeDto {
   @MaxLength(254)
   workEmail: string;
 
-  /** e.g. democollege.edu — students will register with this ending */
-  @Transform(({ value }) => normalizeDomain(value))
-  @IsString()
-  @MinLength(3)
-  @MaxLength(253)
-  @Matches(
-    /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/,
-    {
-      message:
-        'Enter a valid student email domain like democollege.edu (no @)',
-    },
+  /** College landline / mobile for ops follow-up */
+  @Transform(({ value }) =>
+    typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : value,
   )
-  emailDomain: string;
+  @IsString()
+  @MinLength(8)
+  @MaxLength(24)
+  @Matches(/^[+\d][\d\s\-()]{6,22}\d$/, {
+    message: 'Enter a valid contact number',
+  })
+  contactPhone: string;
 
   @Transform(({ value }) =>
     typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : value,

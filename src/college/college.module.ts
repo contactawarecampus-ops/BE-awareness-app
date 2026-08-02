@@ -12,6 +12,7 @@ import { CollegeStaff } from '../entities/college-staff.entity';
 import { Course } from '../entities/course.entity';
 import { CourseModule } from '../entities/course-module.entity';
 import { Enrollment } from '../entities/enrollment.entity';
+import { InviteUploadJob } from '../entities/invite-upload-job.entity';
 import { ModuleProgress } from '../entities/module-progress.entity';
 import { StaffPasswordResetToken } from '../entities/staff-password-reset-token.entity';
 import { Student } from '../entities/student.entity';
@@ -39,6 +40,7 @@ import { CollegeJwtStrategy } from './strategies/college-jwt.strategy';
       StaffPasswordResetToken,
       Student,
       StudentInvitation,
+      InviteUploadJob,
       Enrollment,
       Course,
       CourseModule,
