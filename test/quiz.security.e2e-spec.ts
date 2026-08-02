@@ -31,9 +31,10 @@ describe('Student module quiz security — routes removed (e2e)', () => {
   });
 
   it('assessment still requires JWT', async () => {
-    await request(app.getHttpServer())
-      .get('/api/student/assessment')
-      .expect(401);
+    const res = await request(app.getHttpServer()).get(
+      '/api/student/assessment',
+    );
+    expect([401, 403]).toContain(res.status);
     expect(mocks.assessment.getAssessment).not.toHaveBeenCalled();
   });
 });

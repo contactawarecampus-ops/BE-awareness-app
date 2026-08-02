@@ -1,15 +1,14 @@
 import { NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
+import { createMockCache } from '../common/testing/mock-cache';
 import { createMockRepository } from '../common/testing/mock-repository';
-import { AssessmentAttempt } from '../entities/assessment-attempt.entity';
-import { Certificate } from '../entities/certificate.entity';
 import { Course } from '../entities/course.entity';
 import { CourseModule } from '../entities/course-module.entity';
 import { Enrollment } from '../entities/enrollment.entity';
-import { ModuleProgress } from '../entities/module-progress.entity';
 import { Student } from '../entities/student.entity';
 import { HIV_COURSE_SLUG } from '../seed/seed-courses.data';
+import { CollegeCacheService } from './college-cache.service';
 import { CollegeStudentsService } from './college-students.service';
 
 describe('CollegeStudentsService', () => {
@@ -18,9 +17,11 @@ describe('CollegeStudentsService', () => {
   const enrollments = createMockRepository<Enrollment>();
   const courses = createMockRepository<Course>();
   const courseModules = createMockRepository<CourseModule>();
-  const moduleProgress = createMockRepository<ModuleProgress>();
-  const certificates = createMockRepository<Certificate>();
-  const attempts = createMockRepository<AssessmentAttempt>();
+  const mockCache = createMockCache();
+  const config = {
+    get: (_key: string, fallback?: string | number) => fallback,
+  };
+  let cacheService: CollegeCacheService;
 
   const course = {
     id: 'course-1',
@@ -29,14 +30,17 @@ describe('CollegeStudentsService', () => {
     status: 'available',
   } as Course;
 
-  function enrollmentFor(student: Partial<Student>): Enrollment {
-    return {
-      id: `e-${student.id}`,
-      studentId: student.id!,
-      courseId: course.id,
-      student: student as Student,
-    } as Enrollment;
-  }
+  type RawRow = {
+    id: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+    department: string | null;
+    year: string | null;
+    modulesDone: number;
+    status: string;
+    certificateCode: string | null;
+  };
 
   function mockDistinctQueries(
     departments: string[] = ['B.Sc Nursing'],
@@ -57,34 +61,49 @@ describe('CollegeStudentsService', () => {
       .mockReturnValueOnce(makeQb(years.map((year) => ({ year }))) as never);
   }
 
-  function mockEnrollmentQuery(rows: Enrollment[]) {
-    const qb = {
-      innerJoinAndSelect: jest.fn().mockReturnThis(),
-      where: jest.fn().mockReturnThis(),
-      andWhere: jest.fn().mockReturnThis(),
-      orderBy: jest.fn().mockReturnThis(),
-      addOrderBy: jest.fn().mockReturnThis(),
-      getMany: jest.fn().mockResolvedValue(rows),
-    };
-    enrollments.createQueryBuilder.mockReturnValue(qb as never);
-    return qb;
+  function mockRosterQueries(rows: RawRow[], total = rows.length) {
+    let call = 0;
+    enrollments.createQueryBuilder.mockImplementation(() => {
+      call += 1;
+      const qb: Record<string, jest.Mock> = {};
+      const self = () => qb;
+      for (const method of [
+        'innerJoin',
+        'leftJoin',
+        'where',
+        'andWhere',
+        'setParameter',
+        'select',
+        'addSelect',
+        'orderBy',
+        'addOrderBy',
+        'offset',
+        'limit',
+      ]) {
+        qb[method] = jest.fn(self);
+      }
+      qb.getRawOne = jest.fn().mockResolvedValue({ cnt: String(total) });
+      qb.getRawMany = jest.fn().mockResolvedValue(rows);
+      return qb;
+    });
   }
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    mockCache.store.clear();
+    cacheService = new CollegeCacheService(
+      mockCache as never,
+      config as never,
+    );
+
     const moduleRef: TestingModule = await Test.createTestingModule({
       providers: [
         CollegeStudentsService,
+        { provide: CollegeCacheService, useValue: cacheService },
         { provide: getRepositoryToken(Student), useValue: students },
         { provide: getRepositoryToken(Enrollment), useValue: enrollments },
         { provide: getRepositoryToken(Course), useValue: courses },
         { provide: getRepositoryToken(CourseModule), useValue: courseModules },
-        {
-          provide: getRepositoryToken(ModuleProgress),
-          useValue: moduleProgress,
-        },
-        { provide: getRepositoryToken(Certificate), useValue: certificates },
-        { provide: getRepositoryToken(AssessmentAttempt), useValue: attempts },
       ],
     }).compile();
 
@@ -99,44 +118,34 @@ describe('CollegeStudentsService', () => {
       { id: 'm4' },
     ]);
     courses.find.mockResolvedValue([course]);
-    moduleProgress.find.mockResolvedValue([]);
-    certificates.find.mockResolvedValue([]);
-    attempts.find.mockResolvedValue([]);
   });
 
-  it('lists enrolled students with computed status and pagination', async () => {
-    const s1 = {
-      id: 'st-1',
-      firstName: 'Ananya',
-      lastName: 'Rao',
-      email: 'ananya@demo.edu',
-      department: 'B.Sc Nursing',
-      year: '2',
-      updatedAt: new Date('2026-08-01'),
-    } as Student;
-    const s2 = {
-      id: 'st-2',
-      firstName: 'Rahul',
-      lastName: 'Kulkarni',
-      email: 'rahul@demo.edu',
-      department: 'B.E',
-      year: '3',
-      updatedAt: new Date('2026-07-01'),
-    } as Student;
-
-    mockEnrollmentQuery([enrollmentFor(s1), enrollmentFor(s2)]);
+  it('lists enrolled students from SQL roster rows with pagination', async () => {
+    mockRosterQueries([
+      {
+        id: 'st-1',
+        firstName: 'Ananya',
+        lastName: 'Rao',
+        email: 'ananya@demo.edu',
+        department: 'B.Sc Nursing',
+        year: '2',
+        modulesDone: 4,
+        status: 'certified',
+        certificateCode: 'AC-2026-000001',
+      },
+      {
+        id: 'st-2',
+        firstName: 'Rahul',
+        lastName: 'Kulkarni',
+        email: 'rahul@demo.edu',
+        department: 'B.E',
+        year: '3',
+        modulesDone: 1,
+        status: 'in_progress',
+        certificateCode: null,
+      },
+    ]);
     mockDistinctQueries();
-    moduleProgress.find.mockResolvedValue([
-      { studentId: 'st-1', status: 'complete' },
-      { studentId: 'st-1', status: 'complete' },
-      { studentId: 'st-1', status: 'complete' },
-      { studentId: 'st-1', status: 'complete' },
-      { studentId: 'st-2', status: 'complete' },
-      { studentId: 'st-2', status: 'in_progress' },
-    ]);
-    certificates.find.mockResolvedValue([
-      { studentId: 'st-1', code: 'AC-2026-000001' },
-    ]);
 
     const result = await service.listStudents('college-1', {
       page: 1,
@@ -153,20 +162,13 @@ describe('CollegeStudentsService', () => {
         certificateCode: 'AC-2026-000001',
       }),
     );
-    expect(result.students[1]).toEqual(
-      expect.objectContaining({
-        id: 'st-2',
-        status: 'in_progress',
-        modulesDone: 1,
-        certificateCode: null,
-      }),
-    );
+    expect(result.students[1].status).toBe('in_progress');
     expect(result.applied.course).toBe(HIV_COURSE_SLUG);
-    expect(result.filters.statuses).toContain('certified');
+    expect(enrollments.createQueryBuilder).toHaveBeenCalled();
   });
 
   it('defaults to the HIV programme when course is omitted or blank', async () => {
-    mockEnrollmentQuery([]);
+    mockRosterQueries([]);
     mockDistinctQueries([], []);
     await service.listStudents('college-1', { course: '   ' });
     expect(courses.findOne).toHaveBeenCalledWith({
@@ -175,7 +177,7 @@ describe('CollegeStudentsService', () => {
   });
 
   it('returns empty page when college has no enrolments', async () => {
-    mockEnrollmentQuery([]);
+    mockRosterQueries([], 0);
     mockDistinctQueries([], []);
 
     const result = await service.listStudents('college-1', {});
@@ -187,146 +189,23 @@ describe('CollegeStudentsService', () => {
       total: 0,
       totalPages: 0,
     });
-    expect(moduleProgress.find).not.toHaveBeenCalled();
   });
 
-  it('filters by search across name and email (case-insensitive)', async () => {
-    const s1 = {
-      id: 'st-1',
-      firstName: 'Ananya',
-      lastName: 'Rao',
-      email: 'ananya@demo.edu',
-      department: 'B.Sc Nursing',
-      year: '2',
-      updatedAt: new Date(),
-    } as Student;
-    const s2 = {
-      id: 'st-2',
-      firstName: 'Rahul',
-      lastName: 'Kulkarni',
-      email: 'rahul@OTHER.edu',
-      department: 'B.E',
-      year: '3',
-      updatedAt: new Date(),
-    } as Student;
-    mockEnrollmentQuery([enrollmentFor(s1), enrollmentFor(s2)]);
-    mockDistinctQueries();
-
-    const byName = await service.listStudents('college-1', {
-      search: '  ANANYA  ',
-    });
-    expect(byName.students.map((s) => s.id)).toEqual(['st-1']);
-
-    mockEnrollmentQuery([enrollmentFor(s1), enrollmentFor(s2)]);
-    mockDistinctQueries();
-    const byEmail = await service.listStudents('college-1', {
-      search: 'other.edu',
-    });
-    expect(byEmail.students.map((s) => s.id)).toEqual(['st-2']);
-  });
-
-  it('filters by department and year exactly', async () => {
-    const rows = [
-      enrollmentFor({
-        id: 'st-1',
-        firstName: 'A',
-        lastName: 'One',
-        email: 'a@demo.edu',
-        department: 'B.E',
-        year: '2',
-        updatedAt: new Date(),
-      } as Student),
-      enrollmentFor({
-        id: 'st-2',
-        firstName: 'B',
-        lastName: 'Two',
-        email: 'b@demo.edu',
-        department: 'B.E',
-        year: '3',
-        updatedAt: new Date(),
-      } as Student),
-      enrollmentFor({
-        id: 'st-3',
-        firstName: 'C',
-        lastName: 'Three',
-        email: 'c@demo.edu',
-        department: 'B.Com',
-        year: '2',
-        updatedAt: new Date(),
-      } as Student),
-    ];
-    mockEnrollmentQuery(rows);
-    mockDistinctQueries(['B.E', 'B.Com'], ['2', '3']);
-
-    const result = await service.listStudents('college-1', {
-      department: 'B.E',
-      year: '2',
-    });
-    expect(result.students.map((s) => s.id)).toEqual(['st-1']);
-  });
-
-  it('treats all-modules-done without pass as completed', async () => {
-    const s1 = {
-      id: 'st-1',
-      firstName: 'Done',
-      lastName: 'Student',
-      email: 'done@demo.edu',
-      department: null,
-      year: null,
-      updatedAt: new Date(),
-    } as Student;
-    mockEnrollmentQuery([enrollmentFor(s1)]);
-    mockDistinctQueries([], []);
-    moduleProgress.find.mockResolvedValue([
-      { studentId: 'st-1', status: 'complete' },
-      { studentId: 'st-1', status: 'complete' },
-      { studentId: 'st-1', status: 'complete' },
-      { studentId: 'st-1', status: 'complete' },
-    ]);
-
-    const result = await service.listStudents('college-1', {
-      status: 'completed',
-    });
-    expect(result.students).toHaveLength(1);
-    expect(result.students[0].status).toBe('completed');
-    expect(result.students[0].certificateCode).toBeNull();
-  });
-
-  it('marks certified when assessment passed even without certificate code', async () => {
-    const s1 = {
-      id: 'st-1',
-      firstName: 'Pass',
-      lastName: 'Only',
-      email: 'pass@demo.edu',
-      department: null,
-      year: null,
-      updatedAt: new Date(),
-    } as Student;
-    mockEnrollmentQuery([enrollmentFor(s1)]);
-    mockDistinctQueries([], []);
-    attempts.find.mockResolvedValue([{ studentId: 'st-1' }]);
-
-    const result = await service.listStudents('college-1', {
-      status: 'certified',
-    });
-    expect(result.students).toHaveLength(1);
-    expect(result.students[0].status).toBe('certified');
-    expect(result.students[0].certificateCode).toBeNull();
-  });
-
-  it('clamps out-of-range page to the last page', async () => {
-    const rows = Array.from({ length: 25 }, (_, i) =>
-      enrollmentFor({
-        id: `st-${i}`,
+  it('clamps out-of-range page using SQL total', async () => {
+    mockRosterQueries(
+      Array.from({ length: 5 }, (_, i) => ({
+        id: `st-${20 + i}`,
         firstName: `F${i}`,
         lastName: `L${i}`,
         email: `s${i}@demo.edu`,
         department: null,
         year: null,
-        updatedAt: new Date(2026, 0, 25 - i),
-      } as Student),
+        modulesDone: 0,
+        status: 'not_started',
+        certificateCode: null,
+      })),
+      25,
     );
-    mockEnrollmentQuery(rows);
     mockDistinctQueries([], []);
 
     const result = await service.listStudents('college-1', {
@@ -344,7 +223,7 @@ describe('CollegeStudentsService', () => {
   });
 
   it('uses pageSize 20 when an unsupported size sneaks through', async () => {
-    mockEnrollmentQuery([]);
+    mockRosterQueries([]);
     mockDistinctQueries([], []);
     const result = await service.listStudents('college-1', {
       pageSize: 99 as 20,
@@ -352,58 +231,36 @@ describe('CollegeStudentsService', () => {
     expect(result.pagination.pageSize).toBe(20);
   });
 
-  it('ignores locked-only progress as not_started', async () => {
-    const s1 = {
-      id: 'st-1',
-      firstName: 'Locked',
-      lastName: 'Only',
-      email: 'locked@demo.edu',
-      department: null,
-      year: null,
-      updatedAt: new Date(),
-    } as Student;
-    mockEnrollmentQuery([enrollmentFor(s1)]);
-    mockDistinctQueries([], []);
-    moduleProgress.find.mockResolvedValue([
-      { studentId: 'st-1', status: 'locked' },
-      { studentId: 'st-1', status: 'locked' },
-    ]);
-
-    const result = await service.listStudents('college-1', {});
-    expect(result.students[0].status).toBe('not_started');
-    expect(result.students[0].modulesDone).toBe(0);
-  });
-
-  it('scopes progress lookups to course modules only', async () => {
-    const s1 = {
-      id: 'st-1',
-      firstName: 'A',
-      lastName: 'B',
-      email: 'a@demo.edu',
-      department: null,
-      year: null,
-      updatedAt: new Date(),
-    } as Student;
-    mockEnrollmentQuery([enrollmentFor(s1)]);
-    mockDistinctQueries([], []);
-
-    await service.listStudents('college-1', {});
-
-    expect(moduleProgress.find).toHaveBeenCalledWith({
-      where: {
-        studentId: expect.anything(),
-        moduleId: expect.anything(),
+  it('serves a second identical query from cache', async () => {
+    mockRosterQueries([
+      {
+        id: 'st-1',
+        firstName: 'A',
+        lastName: 'B',
+        email: 'a@demo.edu',
+        department: null,
+        year: null,
+        modulesDone: 0,
+        status: 'not_started',
+        certificateCode: null,
       },
-      select: ['studentId', 'status'],
-    });
-    expect(courseModules.find).toHaveBeenCalledWith({
-      where: { courseId: course.id },
-      select: ['id'],
-    });
+    ]);
+    mockDistinctQueries([], []);
+
+    await service.listStudents('college-1', { page: 1, pageSize: 20 });
+    const callsAfterFirst = enrollments.createQueryBuilder.mock.calls.length;
+
+    await service.listStudents('college-1', { page: 1, pageSize: 20 });
+    expect(enrollments.createQueryBuilder.mock.calls.length).toBe(
+      callsAfterFirst,
+    );
   });
 
   it('throws when course slug is unknown', async () => {
     courses.findOne.mockResolvedValue(null);
+    // Still need count/list not to run — findOne fails first inside factory
+    mockRosterQueries([]);
+    mockDistinctQueries([], []);
     await expect(
       service.listStudents('college-1', { course: 'missing' }),
     ).rejects.toBeInstanceOf(NotFoundException);

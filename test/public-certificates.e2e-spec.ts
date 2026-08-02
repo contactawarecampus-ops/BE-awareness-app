@@ -86,8 +86,11 @@ describe('Public certificate verify (e2e)', () => {
         code: 'AC-2026-000001',
         studentName: 'Ananya Rao',
         college: 'Demo College of Karnataka',
-        course: 'HIV & Sexual Health',
+        course: 'HIV & Sexual Health Awareness',
         modulesLabel: '4 / 4',
+        modulesCompleted: 4,
+        modulesTotal: 4,
+        completedOn: '29 July 2026',
       }),
     );
     expect(res.body.scorePercent).toBeUndefined();

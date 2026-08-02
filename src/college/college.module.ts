@@ -1,3 +1,4 @@
+import { CacheModule } from '@nestjs/cache-manager';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
@@ -15,14 +16,23 @@ import { ModuleProgress } from '../entities/module-progress.entity';
 import { StaffPasswordResetToken } from '../entities/staff-password-reset-token.entity';
 import { Student } from '../entities/student.entity';
 import { StudentInvitation } from '../entities/student-invitation.entity';
+import { CollegeAnalyticsService } from './college-analytics.service';
 import { CollegeAuthService } from './college-auth.service';
+import { CollegeCacheService } from './college-cache.service';
 import { CollegeController } from './college.controller';
+import { CollegeDashboardService } from './college-dashboard.service';
 import { CollegeInvitesService } from './college-invites.service';
+import { CollegeReportsService } from './college-reports.service';
 import { CollegeStudentsService } from './college-students.service';
 import { CollegeJwtStrategy } from './strategies/college-jwt.strategy';
 
 @Module({
   imports: [
+    // In-memory store. Swap to Redis via CacheModule.registerAsync + Keyv Redis later.
+    CacheModule.register({
+      ttl: 60_000,
+      max: 1_000,
+    }),
     TypeOrmModule.forFeature([
       College,
       CollegeStaff,
@@ -54,11 +64,23 @@ import { CollegeJwtStrategy } from './strategies/college-jwt.strategy';
   ],
   controllers: [CollegeController],
   providers: [
+    CollegeCacheService,
     CollegeAuthService,
     CollegeInvitesService,
     CollegeStudentsService,
+    CollegeAnalyticsService,
+    CollegeDashboardService,
+    CollegeReportsService,
     CollegeJwtStrategy,
   ],
-  exports: [CollegeAuthService, CollegeInvitesService, CollegeStudentsService],
+  exports: [
+    CollegeCacheService,
+    CollegeAuthService,
+    CollegeInvitesService,
+    CollegeStudentsService,
+    CollegeAnalyticsService,
+    CollegeDashboardService,
+    CollegeReportsService,
+  ],
 })
 export class CollegeModule {}
