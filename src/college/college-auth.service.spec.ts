@@ -59,7 +59,7 @@ describe('CollegeAuthService', () => {
       contactName: 'Dr Priya Sharma',
       collegeName: 'Pilot College',
       workEmail: 'dean@pilot.edu',
-      emailDomain: 'pilot.edu',
+      contactPhone: '+91 98765 43210',
       message: 'We want to pilot with nursing students this term.',
     });
 
@@ -68,6 +68,7 @@ describe('CollegeAuthService', () => {
       expect.objectContaining({
         name: 'Pilot College',
         emailDomain: 'pilot.edu',
+        contactPhone: '+91 98765 43210',
         active: false,
         isIndependentPool: false,
       }),
@@ -81,15 +82,15 @@ describe('CollegeAuthService', () => {
     );
   });
 
-  it('rejects duplicate student email domains', async () => {
+  it('rejects duplicate college names', async () => {
     colleges.findOne.mockResolvedValueOnce({ id: 'existing' });
 
     await expect(
       service.registerCollege({
         contactName: 'A B',
-        collegeName: 'Other',
+        collegeName: 'Pilot College',
         workEmail: 'a@other.edu',
-        emailDomain: 'pilot.edu',
+        contactPhone: '08012345678',
         message: 'Enough characters here.',
       }),
     ).rejects.toBeInstanceOf(ConflictException);

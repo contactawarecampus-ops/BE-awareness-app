@@ -21,6 +21,10 @@ export class College {
   @Column({ unique: true })
   emailDomain: string;
 
+  /** College contact phone from registration (ops follow-up). */
+  @Column({ type: 'varchar', length: 32, nullable: true })
+  contactPhone: string | null;
+
   /**
    * System pool for learners with no partner college (personal email / village).
    * Not shown as a staff-managed institution; invites claim students out of this pool.

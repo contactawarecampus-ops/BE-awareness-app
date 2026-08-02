@@ -26,7 +26,11 @@ describe('College students roster API (e2e)', () => {
   };
   const invites = {
     uploadInvites: jest.fn(),
+    createUploadJob: jest.fn(),
+    getUploadJob: jest.fn(),
+    getActiveUploadJob: jest.fn(),
     listInvitations: jest.fn(),
+    resendInvitation: jest.fn(),
     acceptInviteAndAuthenticate: jest.fn(),
   };
   const collegeAnalytics = {

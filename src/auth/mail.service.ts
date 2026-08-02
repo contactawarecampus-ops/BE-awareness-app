@@ -11,7 +11,7 @@ import { studentInviteEmail } from './email/student-invite.template';
 /**
  * Transactional mail via Resend (https://resend.com).
  * Without RESEND_API_KEY, falls back to a local stub that logs only.
- * All emails share AwareCampus branding (logo + verdant CTAs).
+ * All emails share AwareCampus branding (logo + navy/red palette).
  */
 @Injectable()
 export class MailService {
@@ -31,6 +31,16 @@ export class MailService {
       this.config.get<string>('FRONTEND_URL') ||
       'http://localhost:3000'
     ).replace(/\/$/, '');
+  }
+
+  /** When true, student invites are logged only (no Resend send). */
+  private inviteEmailLogOnly(): boolean {
+    const mode = (
+      this.config.get<string>('INVITE_EMAIL_MODE') || 'log'
+    )
+      .trim()
+      .toLowerCase();
+    return mode !== 'send';
   }
 
   async sendPasswordReset(params: {
@@ -124,6 +134,7 @@ export class MailService {
       stubLabel: 'Student invite',
       stubToken: params.token,
       stubUrl: inviteUrl,
+      forceLogOnly: this.inviteEmailLogOnly(),
     });
   }
 
@@ -135,11 +146,13 @@ export class MailService {
     stubLabel: string;
     stubToken: string;
     stubUrl: string;
+    forceLogOnly?: boolean;
   }): Promise<void> {
-    if (!this.resend) {
+    if (!this.resend || params.forceLogOnly) {
       const hint = `${params.stubToken.slice(0, 8)}…`;
+      const mode = params.forceLogOnly ? 'log-only' : 'stub';
       this.logger.log(
-        `${params.stubLabel} stub → ${params.to} (token ${hint})`,
+        `${params.stubLabel} ${mode} → ${params.to} (token ${hint})`,
       );
       this.logger.log(`URL: ${params.stubUrl}`);
       if (process.env.NODE_ENV !== 'production') {
