@@ -1,18 +1,21 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Repository } from 'typeorm';
+import { Repository, SelectQueryBuilder } from 'typeorm';
 import { AssessmentAttempt } from '../entities/assessment-attempt.entity';
 import { Certificate } from '../entities/certificate.entity';
 import { Course } from '../entities/course.entity';
 import { CourseModule } from '../entities/course-module.entity';
 import { Enrollment } from '../entities/enrollment.entity';
-import { ModuleProgress } from '../entities/module-progress.entity';
 import { Student } from '../entities/student.entity';
 import { HIV_COURSE_SLUG } from '../seed/seed-courses.data';
+import { CollegeCacheService } from './college-cache.service';
+import {
+  collegeStudentStatusSql,
+  type RosterRawRow,
+} from './college-students-sql';
 import {
   clampPageSize,
   COLLEGE_STUDENT_STATUSES,
-  computeCollegeStudentStatus,
   type CollegeStudentStatus,
 } from './college-students.utils';
 import { ListCollegeStudentsDto } from './dto/list-college-students.dto';
@@ -41,17 +44,56 @@ export class CollegeStudentsService {
     private readonly courses: Repository<Course>,
     @InjectRepository(CourseModule)
     private readonly courseModules: Repository<CourseModule>,
-    @InjectRepository(ModuleProgress)
-    private readonly moduleProgress: Repository<ModuleProgress>,
-    @InjectRepository(Certificate)
-    private readonly certificates: Repository<Certificate>,
-    @InjectRepository(AssessmentAttempt)
-    private readonly attempts: Repository<AssessmentAttempt>,
+    private readonly cache: CollegeCacheService,
   ) {}
 
   async listStudents(collegeId: string, query: ListCollegeStudentsDto) {
     const courseSlug = query.course?.trim() || HIV_COURSE_SLUG;
-    const course = await this.courses.findOne({ where: { slug: courseSlug } });
+    const page = Math.max(1, query.page ?? 1);
+    const pageSize = clampPageSize(query.pageSize);
+    const search = query.search?.trim().toLowerCase() || null;
+    const department = query.department?.trim() || null;
+    const year = query.year?.trim() || null;
+    const statusFilter = query.status ?? null;
+
+    const queryHash = this.cache.hashStudentsQuery({
+      course: courseSlug,
+      page,
+      pageSize,
+      search,
+      department,
+      year,
+      status: statusFilter,
+    });
+
+    return this.cache.getOrSetStudents(collegeId, queryHash, () =>
+      this.loadStudentsPage(collegeId, {
+        courseSlug,
+        page,
+        pageSize,
+        search,
+        department,
+        year,
+        statusFilter,
+      }),
+    );
+  }
+
+  private async loadStudentsPage(
+    collegeId: string,
+    opts: {
+      courseSlug: string;
+      page: number;
+      pageSize: number;
+      search: string | null;
+      department: string | null;
+      year: string | null;
+      statusFilter: CollegeStudentStatus | null;
+    },
+  ) {
+    const course = await this.courses.findOne({
+      where: { slug: opts.courseSlug },
+    });
     if (!course) {
       throw new NotFoundException('Course not found');
     }
@@ -60,169 +102,172 @@ export class CollegeStudentsService {
       where: { courseId: course.id },
     });
 
-    const page = Math.max(1, query.page ?? 1);
-    const pageSize = clampPageSize(query.pageSize);
-    const search = query.search?.trim().toLowerCase() || null;
-    const department = query.department?.trim() || null;
-    const year = query.year?.trim() || null;
-    const statusFilter = query.status ?? null;
+    const moduleIds = (
+      await this.courseModules.find({
+        where: { courseId: course.id },
+        select: ['id'],
+      })
+    ).map((m) => m.id);
 
-    const enrolled = await this.enrollments
-      .createQueryBuilder('e')
-      .innerJoinAndSelect('e.student', 's')
-      .where('e.courseId = :courseId', { courseId: course.id })
-      .andWhere('s.collegeId = :collegeId', { collegeId })
-      .orderBy('s.updatedAt', 'DESC')
-      .addOrderBy('s.lastName', 'ASC')
-      .addOrderBy('s.firstName', 'ASC')
-      .getMany();
+    const statusSql = collegeStudentStatusSql(':modulesTotal');
 
-    let students = enrolled.map((row) => row.student);
+    const applyFilters = (qb: SelectQueryBuilder<Enrollment>) => {
+      qb.where('e.courseId = :courseId', { courseId: course.id }).andWhere(
+        's.collegeId = :collegeId',
+        { collegeId },
+      );
 
-    if (search) {
-      students = students.filter((s) => {
-        const name = `${s.firstName} ${s.lastName}`.toLowerCase();
-        return name.includes(search) || s.email.toLowerCase().includes(search);
-      });
+      if (opts.search) {
+        qb.andWhere(
+          `(LOWER(s.firstName || ' ' || s.lastName) LIKE :search
+            OR LOWER(s.email) LIKE :search)`,
+          { search: `%${opts.search}%` },
+        );
+      }
+      if (opts.department) {
+        qb.andWhere('s.department = :department', {
+          department: opts.department,
+        });
+      }
+      if (opts.year) {
+        qb.andWhere('s.year = :year', { year: opts.year });
+      }
+      if (opts.statusFilter) {
+        qb.andWhere(`${statusSql} = :statusFilter`, {
+          statusFilter: opts.statusFilter,
+          modulesTotal,
+        });
+      }
+      return qb;
+    };
+
+    const joinRoster = (qb: SelectQueryBuilder<Enrollment>) => {
+      qb.innerJoin('e.student', 's').leftJoin(
+        Certificate,
+        'cert',
+        'cert.studentId = s.id AND cert.courseId = :courseId',
+        { courseId: course.id },
+      ).leftJoin(
+        AssessmentAttempt,
+        'pass',
+        'pass.studentId = s.id AND pass.courseId = :courseId AND pass.passed = true',
+        { courseId: course.id },
+      );
+
+      if (moduleIds.length > 0) {
+        qb.leftJoin(
+          `(SELECT mp."studentId" AS "studentId",
+              COUNT(*) FILTER (WHERE mp.status = 'complete')::int AS modules_done,
+              BOOL_OR(mp.status = 'in_progress') AS has_in_progress
+            FROM module_progress mp
+            WHERE mp."moduleId" IN (:...moduleIds)
+            GROUP BY mp."studentId")`,
+          'prog',
+          'prog."studentId" = s.id',
+        );
+        qb.setParameter('moduleIds', moduleIds);
+      } else {
+        qb.leftJoin(
+          `(SELECT NULL::uuid AS "studentId", 0::int AS modules_done, false AS has_in_progress WHERE false)`,
+          'prog',
+          'prog."studentId" = s.id',
+        );
+      }
+
+      qb.setParameter('modulesTotal', modulesTotal);
+      return qb;
+    };
+
+    const countQb = applyFilters(
+      joinRoster(this.enrollments.createQueryBuilder('e')),
+    );
+    const totalRaw = await countQb
+      .select('COUNT(DISTINCT s.id)', 'cnt')
+      .getRawOne<{ cnt: string }>();
+    const total = Number(totalRaw?.cnt ?? 0);
+    const totalPages = total === 0 ? 0 : Math.ceil(total / opts.pageSize);
+    const safePage =
+      totalPages === 0 ? 1 : Math.min(opts.page, totalPages);
+    const offset = (safePage - 1) * opts.pageSize;
+
+    let pageRows: CollegeStudentRow[] = [];
+    if (total > 0) {
+      const listQb = applyFilters(
+        joinRoster(this.enrollments.createQueryBuilder('e')),
+      );
+      const rawRows = await listQb
+        .select('s.id', 'id')
+        .addSelect('s.firstName', 'firstName')
+        .addSelect('s.lastName', 'lastName')
+        .addSelect('s.email', 'email')
+        .addSelect('s.department', 'department')
+        .addSelect('s.year', 'year')
+        .addSelect('COALESCE(prog.modules_done, 0)', 'modulesDone')
+        .addSelect(statusSql, 'status')
+        .addSelect('cert.code', 'certificateCode')
+        .orderBy('s.updatedAt', 'DESC')
+        .addOrderBy('s.lastName', 'ASC')
+        .addOrderBy('s.firstName', 'ASC')
+        .offset(offset)
+        .limit(opts.pageSize)
+        .getRawMany<RosterRawRow>();
+
+      pageRows = rawRows.map((row) => ({
+        id: row.id,
+        firstName: row.firstName,
+        lastName: row.lastName,
+        email: row.email,
+        department: row.department,
+        year: row.year,
+        modulesDone: Number(row.modulesDone) || 0,
+        modulesTotal,
+        status: row.status,
+        certificateCode: row.certificateCode ?? null,
+      }));
     }
-    if (department) {
-      students = students.filter((s) => s.department === department);
-    }
-    if (year) {
-      students = students.filter((s) => s.year === year);
-    }
 
-    const studentIds = students.map((s) => s.id);
-    const progressByStudent = new Map<
-      string,
-      { modulesDone: number; hasInProgressModule: boolean }
-    >();
-    const certByStudent = new Map<string, string>();
-    const passedIds = new Set<string>();
-
-    if (studentIds.length > 0) {
-      const moduleIds = (
-        await this.courseModules.find({
-          where: { courseId: course.id },
-          select: ['id'],
-        })
-      ).map((m) => m.id);
-
-      const [progressRows, certRows, passRows] = await Promise.all([
-        moduleIds.length
-          ? this.moduleProgress.find({
-              where: {
-                studentId: In(studentIds),
-                moduleId: In(moduleIds),
-              },
-              select: ['studentId', 'status'],
-            })
-          : Promise.resolve([] as ModuleProgress[]),
-        this.certificates.find({
-          where: { studentId: In(studentIds), courseId: course.id },
-          select: ['studentId', 'code'],
-        }),
-        this.attempts.find({
-          where: {
-            studentId: In(studentIds),
-            courseId: course.id,
-            passed: true,
-          },
-          select: ['studentId'],
-        }),
-      ]);
-
-      for (const row of progressRows) {
-        const current = progressByStudent.get(row.studentId) ?? {
-          modulesDone: 0,
-          hasInProgressModule: false,
+    const filterMeta = await this.cache.getOrSetFilters(
+      collegeId,
+      course.id,
+      async () => {
+        const [filterCourses, departments, years] = await Promise.all([
+          this.courses.find({
+            where: { status: 'available' },
+            select: ['id', 'slug', 'title'],
+            order: { sortOrder: 'ASC' },
+          }),
+          this.distinctDepartments(collegeId, course.id),
+          this.distinctYears(collegeId, course.id),
+        ]);
+        return {
+          courses: filterCourses.map((c) => ({
+            id: c.id,
+            slug: c.slug,
+            title: c.title,
+          })),
+          departments,
+          years,
+          statuses: COLLEGE_STUDENT_STATUSES,
         };
-        if (row.status === 'complete') {
-          current.modulesDone += 1;
-        } else if (row.status === 'in_progress') {
-          current.hasInProgressModule = true;
-        }
-        progressByStudent.set(row.studentId, current);
-      }
-      for (const cert of certRows) {
-        certByStudent.set(cert.studentId, cert.code);
-      }
-      for (const pass of passRows) {
-        passedIds.add(pass.studentId);
-      }
-    }
-
-    let rows: CollegeStudentRow[] = students.map((s) => {
-      const progress = progressByStudent.get(s.id);
-      const modulesDone = progress?.modulesDone ?? 0;
-      const certified =
-        certByStudent.has(s.id) || passedIds.has(s.id);
-      const status = computeCollegeStudentStatus({
-        modulesDone,
-        modulesTotal,
-        hasInProgressModule: progress?.hasInProgressModule ?? false,
-        certified,
-      });
-
-      return {
-        id: s.id,
-        firstName: s.firstName,
-        lastName: s.lastName,
-        email: s.email,
-        department: s.department,
-        year: s.year,
-        modulesDone,
-        modulesTotal,
-        status,
-        certificateCode: certByStudent.get(s.id) ?? null,
-      };
-    });
-
-    if (statusFilter) {
-      rows = rows.filter((row) => row.status === statusFilter);
-    }
-
-    const total = rows.length;
-    const totalPages = total === 0 ? 0 : Math.ceil(total / pageSize);
-    const safePage = totalPages === 0 ? 1 : Math.min(page, totalPages);
-    const start = (safePage - 1) * pageSize;
-    const pageRows = rows.slice(start, start + pageSize);
-
-    const [filterCourses, departments, years] = await Promise.all([
-      this.courses.find({
-        where: { status: 'available' },
-        select: ['id', 'slug', 'title'],
-        order: { sortOrder: 'ASC' },
-      }),
-      this.distinctDepartments(collegeId, course.id),
-      this.distinctYears(collegeId, course.id),
-    ]);
+      },
+    );
 
     return {
       students: pageRows,
       pagination: {
         page: safePage,
-        pageSize,
+        pageSize: opts.pageSize,
         total,
         totalPages,
       },
-      filters: {
-        courses: filterCourses.map((c) => ({
-          id: c.id,
-          slug: c.slug,
-          title: c.title,
-        })),
-        departments,
-        years,
-        statuses: COLLEGE_STUDENT_STATUSES,
-      },
+      filters: filterMeta,
       applied: {
         course: course.slug,
         courseTitle: course.title,
-        search,
-        department,
-        year,
-        status: statusFilter,
+        search: opts.search,
+        department: opts.department,
+        year: opts.year,
+        status: opts.statusFilter,
       },
     };
   }

@@ -6,6 +6,8 @@ export type StudentLanguage = 'en' | 'kn';
 
 @Entity('students')
 @Index(['collegeId'])
+@Index(['collegeId', 'department'])
+@Index(['collegeId', 'year'])
 export class Student {
   @PrimaryGeneratedColumn('uuid')
   id: string;

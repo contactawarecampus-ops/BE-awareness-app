@@ -2,16 +2,21 @@ import {
   Body,
   Controller,
   Get,
+  Param,
   Post,
   Query,
   UseGuards,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { CollegeAnalyticsService } from './college-analytics.service';
 import { CollegeAuthService } from './college-auth.service';
+import { CollegeDashboardService } from './college-dashboard.service';
 import { CollegeInvitesService } from './college-invites.service';
+import { CollegeReportsService } from './college-reports.service';
 import { CollegeStudentsService } from './college-students.service';
 import { AcceptInviteDto } from './dto/accept-invite.dto';
+import { CollegeAnalyticsQueryDto } from './dto/college-analytics-query.dto';
 import { CollegeForgotPasswordDto } from './dto/college-forgot-password.dto';
 import { CollegeLoginDto } from './dto/college-login.dto';
 import { CollegeResetPasswordDto } from './dto/college-reset-password.dto';
@@ -27,6 +32,9 @@ export class CollegeController {
     private readonly collegeAuth: CollegeAuthService,
     private readonly invites: CollegeInvitesService,
     private readonly collegeStudents: CollegeStudentsService,
+    private readonly collegeAnalytics: CollegeAnalyticsService,
+    private readonly collegeDashboard: CollegeDashboardService,
+    private readonly collegeReports: CollegeReportsService,
   ) {}
 
   /** Public — pilot registration (creates inactive college + staff contact) */
@@ -60,6 +68,16 @@ export class CollegeController {
     return this.collegeAuth.me(user.id);
   }
 
+  /** Staff — overview: summary cards + funnel + dept + student preview. */
+  @Get('dashboard')
+  @UseGuards(CollegeJwtAuthGuard)
+  getDashboard(
+    @CurrentUser() user: CollegeAuthUser,
+    @Query() query: CollegeAnalyticsQueryDto,
+  ) {
+    return this.collegeDashboard.getDashboard(user.collegeId, query);
+  }
+
   /** Staff — enrolled students for a programme (default: HIV). */
   @Get('students')
   @UseGuards(CollegeJwtAuthGuard)
@@ -68,6 +86,33 @@ export class CollegeController {
     @Query() query: ListCollegeStudentsDto,
   ) {
     return this.collegeStudents.listStudents(user.collegeId, query);
+  }
+
+  /** Staff — module funnel + department completion (aggregate only). */
+  @Get('analytics')
+  @UseGuards(CollegeJwtAuthGuard)
+  getAnalytics(
+    @CurrentUser() user: CollegeAuthUser,
+    @Query() query: CollegeAnalyticsQueryDto,
+  ) {
+    return this.collegeAnalytics.getAnalytics(user.collegeId, query);
+  }
+
+  /** Staff — awareness programmes available for reporting. */
+  @Get('reports')
+  @UseGuards(CollegeJwtAuthGuard)
+  listReports(@CurrentUser() user: CollegeAuthUser) {
+    return this.collegeReports.listProgrammes(user.collegeId);
+  }
+
+  /** Staff — outcome report for one available programme. */
+  @Get('reports/:courseSlug')
+  @UseGuards(CollegeJwtAuthGuard)
+  getReport(
+    @CurrentUser() user: CollegeAuthUser,
+    @Param('courseSlug') courseSlug: string,
+  ) {
+    return this.collegeReports.getProgrammeReport(user.collegeId, courseSlug);
   }
 
   /** Staff — upload student emails (any domain). Claim/merge by email. */

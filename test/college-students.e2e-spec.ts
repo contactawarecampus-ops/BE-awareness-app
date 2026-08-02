@@ -3,8 +3,11 @@ import { Test, TestingModule } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { CollegeAuthService } from '../src/college/college-auth.service';
+import { CollegeAnalyticsService } from '../src/college/college-analytics.service';
 import { CollegeController } from '../src/college/college.controller';
+import { CollegeDashboardService } from '../src/college/college-dashboard.service';
 import { CollegeInvitesService } from '../src/college/college-invites.service';
+import { CollegeReportsService } from '../src/college/college-reports.service';
 import { CollegeStudentsService } from '../src/college/college-students.service';
 import { CollegeJwtAuthGuard } from '../src/college/guards/college-jwt-auth.guard';
 import { FIXTURE_IDS } from '../src/testing/fixtures';
@@ -26,6 +29,15 @@ describe('College students roster API (e2e)', () => {
     listInvitations: jest.fn(),
     acceptInviteAndAuthenticate: jest.fn(),
   };
+  const collegeAnalytics = {
+    getAnalytics: jest.fn(),
+    getOutcomeSnapshot: jest.fn(),
+  };
+  const collegeDashboard = { getDashboard: jest.fn() };
+  const collegeReports = {
+    listProgrammes: jest.fn(),
+    getProgrammeReport: jest.fn(),
+  };
 
   beforeEach(async () => {
     jest.clearAllMocks();
@@ -35,6 +47,9 @@ describe('College students roster API (e2e)', () => {
         { provide: CollegeAuthService, useValue: collegeAuth },
         { provide: CollegeInvitesService, useValue: invites },
         { provide: CollegeStudentsService, useValue: collegeStudents },
+        { provide: CollegeAnalyticsService, useValue: collegeAnalytics },
+        { provide: CollegeDashboardService, useValue: collegeDashboard },
+        { provide: CollegeReportsService, useValue: collegeReports },
       ],
     })
       .overrideGuard(CollegeJwtAuthGuard)
