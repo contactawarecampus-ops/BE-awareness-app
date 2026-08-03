@@ -286,7 +286,12 @@ describe('CollegeInvitesService', () => {
 
     const result = await service.createUploadJob('college-1', {
       students: [
-        { email: 'A@x.com', department: 'CS', year: '1' },
+        {
+          email: 'A@x.com',
+          department: 'CS',
+          year: '1',
+          fullName: 'Ada Lovelace',
+        },
         { email: 'a@x.com', department: 'Math', year: '2' },
       ],
     });
@@ -295,7 +300,14 @@ describe('CollegeInvitesService', () => {
     expect(uploadJobs.save).toHaveBeenCalledWith(
       expect.objectContaining({
         total: 1,
-        students: [{ email: 'a@x.com', department: 'CS', year: '1' }],
+        students: [
+          {
+            email: 'a@x.com',
+            department: 'CS',
+            year: '1',
+            fullName: 'Ada Lovelace',
+          },
+        ],
       }),
     );
   });
