@@ -3,6 +3,7 @@ export { CollegeStaff } from './college-staff.entity';
 export { StaffPasswordResetToken } from './staff-password-reset-token.entity';
 export { Student } from './student.entity';
 export { StudentInvitation } from './student-invitation.entity';
+export { InviteUploadJob } from './invite-upload-job.entity';
 export { Course } from './course.entity';
 export { CourseModule } from './course-module.entity';
 export { Lesson } from './lesson.entity';

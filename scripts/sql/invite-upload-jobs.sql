@@ -1,5 +1,6 @@
+-- DEPRECATED: use scripts/sql/migrations/004_invite_upload_jobs.sql
+-- Prefer: npm run db:migrate
 -- Invite upload jobs (async CSV processing, one active job per college).
--- Run on Railway/Postgres when DB_SYNC=false.
 
 CREATE TABLE IF NOT EXISTS invite_upload_jobs (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -23,7 +24,6 @@ CREATE INDEX IF NOT EXISTS idx_invite_upload_jobs_college
 CREATE INDEX IF NOT EXISTS idx_invite_upload_jobs_college_status
   ON invite_upload_jobs ("collegeId", status);
 
--- Enforce one active upload job per college (survives pooler / multi-request races).
 CREATE UNIQUE INDEX IF NOT EXISTS invite_upload_jobs_one_active_per_college
   ON invite_upload_jobs ("collegeId")
   WHERE status IN ('queued', 'running');

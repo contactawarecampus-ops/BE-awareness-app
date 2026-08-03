@@ -5,6 +5,19 @@ import { CertificateCounter } from '../entities/certificate-counter.entity';
 /** Supports legacy 6-digit and new 8-digit serials: AC-YYYY-######[##] */
 export const CERTIFICATE_CODE_PATTERN = /^AC-\d{4}-\d{6,8}$/i;
 
+export function isValidCertificateCode(code: string | null | undefined): boolean {
+  if (!code || typeof code !== 'string') return false;
+  return CERTIFICATE_CODE_PATTERN.test(code.trim());
+}
+
+/** Normalize display/storage form; returns null if invalid. */
+export function normalizeCertificateCode(
+  code: string | null | undefined,
+): string | null {
+  if (!isValidCertificateCode(code)) return null;
+  return code!.trim().toUpperCase();
+}
+
 const MAX_ALLOCATE_ATTEMPTS = 8;
 /** ~100M certificates per year — enough for multi-million scale */
 const MAX_SERIAL = 99_999_999;

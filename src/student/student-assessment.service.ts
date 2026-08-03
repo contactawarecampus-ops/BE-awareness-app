@@ -15,7 +15,11 @@ import { Enrollment } from '../entities/enrollment.entity';
 import { ModuleProgress } from '../entities/module-progress.entity';
 import { Student } from '../entities/student.entity';
 import { HIV_COURSE_SLUG } from '../seed/seed-courses.data';
-import { allocateCertificateCode, isCertificateUniqueViolation } from './certificate-code.util';
+import {
+  allocateCertificateCode,
+  isCertificateUniqueViolation,
+  normalizeCertificateCode,
+} from './certificate-code.util';
 import { isAssessmentUnlocked } from './dashboard.utils';
 import { SubmitAssessmentDto } from './dto/submit-assessment.dto';
 
@@ -375,8 +379,12 @@ export class StudentAssessmentService {
     student: Student,
     course: Pick<Course, 'slug' | 'title'>,
   ) {
+    const code = normalizeCertificateCode(cert.code);
+    if (!code) {
+      throw new NotFoundException('Certificate not found');
+    }
     return {
-      code: cert.code,
+      code,
       studentName: `${student.firstName} ${student.lastName}`,
       firstName: student.firstName,
       lastName: student.lastName,
