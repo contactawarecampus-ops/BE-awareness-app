@@ -4,7 +4,6 @@ import {
   ArrayMinSize,
   IsArray,
   IsEmail,
-  IsOptional,
   IsString,
   MaxLength,
   MinLength,
@@ -29,11 +28,11 @@ export class InviteStudentRowDto {
   @MaxLength(40)
   year: string;
 
-  /** Optional — from CSV `fullName` or `name` column; prefills accept form. */
-  @IsOptional()
+  /** Required — from CSV `fullName` or `name`; locked on accept page. */
   @IsString()
+  @MinLength(2)
   @MaxLength(120)
-  fullName?: string;
+  fullName: string;
 }
 
 export class UploadInvitesDto {

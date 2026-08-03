@@ -73,12 +73,12 @@ function dedupeInviteRows(rows: InviteStudentRowDto[]): {
       continue;
     }
     seen.add(email);
-    const fullName = row.fullName?.trim();
+    const fullName = row.fullName.trim();
     students.push({
       email,
       department: row.department.trim(),
       year: row.year.trim(),
-      ...(fullName ? { fullName } : {}),
+      fullName,
     });
   }
   return { students, duplicateCount };
@@ -578,7 +578,7 @@ export class CollegeInvitesService implements OnModuleInit {
   }
 
   /**
-   * Public preview for accept form — returns college + optional CSV name.
+   * Public preview for accept form — returns college + CSV name (locked on accept).
    * Does not consume the invite.
    */
   async previewInvitation(token: string) {
@@ -616,11 +616,6 @@ export class CollegeInvitesService implements OnModuleInit {
       );
     }
 
-    const fullName = sanitizePlainText(dto.fullName);
-    if (fullName.length < 2) {
-      throw new BadRequestException('Full name is required');
-    }
-
     const tokenHash = hashInviteToken(dto.token.trim());
     const invite = await this.invitations.findOne({
       where: {
@@ -633,6 +628,14 @@ export class CollegeInvitesService implements OnModuleInit {
 
     if (!invite?.college?.active || invite.college.isIndependentPool) {
       throw new UnauthorizedException('Invalid or expired invitation');
+    }
+
+    // Name is owned by the college CSV — never trust a client-supplied name.
+    const fullName = sanitizePlainText(invite.fullName ?? '');
+    if (fullName.length < 2) {
+      throw new BadRequestException(
+        'This invite is missing a student name. Ask your college to re-invite you with fullName in the CSV.',
+      );
     }
 
     const email = invite.email.toLowerCase();
@@ -708,16 +711,21 @@ export class CollegeInvitesService implements OnModuleInit {
       ? sanitizePlainText(row.department).slice(0, 80)
       : null;
     const year = row.year ? sanitizePlainText(row.year).slice(0, 40) : null;
-    const fullNameRaw = row.fullName?.trim()
-      ? sanitizePlainText(row.fullName).slice(0, 120)
-      : '';
-    const fullName = fullNameRaw.length >= 2 ? fullNameRaw : null;
+    const fullName = sanitizePlainText(row.fullName ?? '').slice(0, 120);
 
     if (!isValidEmail(email)) {
       return {
         email: row.email,
         status: 'invalid',
         message: 'Invalid email address',
+      };
+    }
+
+    if (fullName.length < 2) {
+      return {
+        email,
+        status: 'invalid',
+        message: 'Full name is required (CSV fullName or name column)',
       };
     }
 
@@ -730,7 +738,7 @@ export class CollegeInvitesService implements OnModuleInit {
       if (existing.collegeId === college.id) {
         if (department) existing.department = department;
         if (year) existing.year = year;
-        if (fullName) {
+        {
           const parts = splitFullName(fullName);
           existing.firstName = parts.firstName;
           existing.lastName = parts.lastName || parts.firstName;
@@ -747,7 +755,7 @@ export class CollegeInvitesService implements OnModuleInit {
         existing.collegeId = college.id;
         if (department) existing.department = department;
         if (year) existing.year = year;
-        if (fullName) {
+        {
           const parts = splitFullName(fullName);
           existing.firstName = parts.firstName;
           existing.lastName = parts.lastName || parts.firstName;
@@ -798,7 +806,7 @@ export class CollegeInvitesService implements OnModuleInit {
       pending.expiresAt = expiresAt;
       pending.department = department ?? pending.department;
       pending.year = year ?? pending.year;
-      if (fullName) pending.fullName = fullName;
+      pending.fullName = fullName;
       pending.linkedStudentId = null;
       await this.invitations.save(pending);
     } else {

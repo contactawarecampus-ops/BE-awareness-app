@@ -83,21 +83,25 @@ async function main() {
       email: `smoke.ok.${stamp}@example.com`,
       department: 'B.Sc Nursing',
       year: '2',
+      fullName: 'Smoke Ok',
     },
     {
       email: `smoke.dup.${stamp}@example.com`,
       department: 'B.E',
       year: '1',
+      fullName: 'Smoke Dup',
     },
     {
       email: `smoke.dup.${stamp}@example.com`,
       department: 'B.E',
       year: '3',
+      fullName: 'Smoke Dup Two',
     },
     {
       email: 'not-an-email',
       department: 'CS',
       year: '1',
+      fullName: 'Bad Email',
     },
   ];
 
@@ -107,7 +111,14 @@ async function main() {
     method: 'POST',
     token,
     body: JSON.stringify({
-      students: [{ email: 'bad', department: 'CS', year: '1' }],
+      students: [
+        {
+          email: 'bad',
+          department: 'CS',
+          year: '1',
+          fullName: 'Bad',
+        },
+      ],
     }),
   });
   assert(bad.status === 400, `expected 400 for bad email, got ${bad.status}`);
@@ -126,6 +137,25 @@ async function main() {
   );
   console.log('✓ rejects missing department/year');
 
+  const missingName = await jsonFetch('/college/invitations/jobs', {
+    method: 'POST',
+    token,
+    body: JSON.stringify({
+      students: [
+        {
+          email: `noname.${stamp}@example.com`,
+          department: 'CS',
+          year: '1',
+        },
+      ],
+    }),
+  });
+  assert(
+    missingName.status === 400,
+    `expected 400 for missing fullName, got ${missingName.status}`,
+  );
+  console.log('✓ rejects missing fullName');
+
   const create = await jsonFetch<JobBody>('/college/invitations/jobs', {
     method: 'POST',
     token,
@@ -138,7 +168,7 @@ async function main() {
     `create job ${create.status} ${JSON.stringify(create.body)}`,
   );
   assert(create.body.job, 'job not returned');
-  // 3 unique after dedupe of 2 dup rows
+  // 2 unique after dedupe of 2 dup rows
   assert(
     create.body.job.total === 2,
     `expected total 2 after dedupe, got ${create.body.job.total}`,
@@ -154,6 +184,7 @@ async function main() {
           email: `parallel.${stamp}@example.com`,
           department: 'CS',
           year: '1',
+          fullName: 'Parallel User',
         },
       ],
     }),

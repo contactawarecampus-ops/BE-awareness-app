@@ -35,7 +35,7 @@ export type InviteUploadJobStudentRow = {
   email: string;
   department: string;
   year: string;
-  fullName?: string;
+  fullName: string;
 };
 
 @Entity('invite_upload_jobs')
