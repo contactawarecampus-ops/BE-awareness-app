@@ -1,4 +1,4 @@
-export type PasswordRuleId = 'length' | 'case' | 'number' | 'symbol';
+export type PasswordRuleId = 'length' | 'case' | 'number';
 
 export const PASSWORD_RULES: Array<{
   id: PasswordRuleId;
@@ -19,11 +19,6 @@ export const PASSWORD_RULES: Array<{
     id: 'number',
     label: 'At least one number',
     test: (p) => /\d/.test(p),
-  },
-  {
-    id: 'symbol',
-    label: 'At least one symbol (!@#$%…)',
-    test: (p) => /[^A-Za-z0-9]/.test(p),
   },
 ];
 
