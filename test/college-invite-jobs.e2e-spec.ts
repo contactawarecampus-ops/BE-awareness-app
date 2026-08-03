@@ -125,8 +125,18 @@ describe('College invite upload jobs API (e2e)', () => {
       .set('Authorization', 'Bearer test')
       .send({
         students: [
-          { email: 'a@x.com', department: 'CS', year: '1' },
-          { email: 'b@x.com', department: 'CS', year: '2' },
+          {
+            email: 'a@x.com',
+            department: 'CS',
+            year: '1',
+            fullName: 'Ada Lovelace',
+          },
+          {
+            email: 'b@x.com',
+            department: 'CS',
+            year: '2',
+            fullName: 'Bob Builder',
+          },
         ],
       })
       .expect(201)
@@ -171,7 +181,14 @@ describe('College invite upload jobs API (e2e)', () => {
       .post('/api/college/invitations')
       .set('Authorization', 'Bearer test')
       .send({
-        students: [{ email: 'c@x.com', department: 'Nursing', year: '3' }],
+        students: [
+          {
+            email: 'c@x.com',
+            department: 'Nursing',
+            year: '3',
+            fullName: 'Cathy Nurse',
+          },
+        ],
       })
       .expect(201);
 
@@ -179,12 +196,24 @@ describe('College invite upload jobs API (e2e)', () => {
     expect(invites.uploadInvites).not.toHaveBeenCalled();
   });
 
-  it('rejects upload rows missing department/year', async () => {
+  it('rejects upload rows missing department/year/fullName', async () => {
     await request(app.getHttpServer())
       .post('/api/college/invitations/jobs')
       .set('Authorization', 'Bearer test')
       .send({
         students: [{ email: 'c@x.com' }],
+      })
+      .expect(400);
+
+    expect(invites.createUploadJob).not.toHaveBeenCalled();
+  });
+
+  it('rejects upload rows missing fullName', async () => {
+    await request(app.getHttpServer())
+      .post('/api/college/invitations/jobs')
+      .set('Authorization', 'Bearer test')
+      .send({
+        students: [{ email: 'c@x.com', department: 'CS', year: '1' }],
       })
       .expect(400);
 
@@ -241,7 +270,14 @@ describe('College invite upload jobs API (e2e)', () => {
     await request(app.getHttpServer())
       .post('/api/college/invitations/jobs')
       .send({
-        students: [{ email: 'a@x.com', department: 'CS', year: '1' }],
+        students: [
+          {
+            email: 'a@x.com',
+            department: 'CS',
+            year: '1',
+            fullName: 'Ada Lovelace',
+          },
+        ],
       })
       .expect(403);
   });

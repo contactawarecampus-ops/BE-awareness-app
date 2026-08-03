@@ -27,6 +27,12 @@ export class InviteStudentRowDto {
   @MinLength(1)
   @MaxLength(40)
   year: string;
+
+  /** Required — from CSV `fullName` or `name`; locked on accept page. */
+  @IsString()
+  @MinLength(2)
+  @MaxLength(120)
+  fullName: string;
 }
 
 export class UploadInvitesDto {

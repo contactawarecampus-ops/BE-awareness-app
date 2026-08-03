@@ -105,13 +105,20 @@ describe('CollegeInvitesService', () => {
 
     const result = await service.uploadInvites('college-1', {
       students: [
-        { email: 'learner@gmail.com', department: 'Nursing', year: '2' },
+        {
+          email: 'learner@gmail.com',
+          department: 'Nursing',
+          year: '2',
+          fullName: 'Learner One',
+        },
       ],
     });
 
     expect(result.summary.invited).toBe(1);
     expect(mail.sendStudentInvite).toHaveBeenCalled();
-    expect(invitations.save).toHaveBeenCalled();
+    expect(invitations.save).toHaveBeenCalledWith(
+      expect.objectContaining({ fullName: 'Learner One' }),
+    );
     expect(cacheService.invalidateCollege).toHaveBeenCalledWith('college-1');
   });
 
@@ -128,13 +135,22 @@ describe('CollegeInvitesService', () => {
 
     const result = await service.uploadInvites('college-1', {
       students: [
-        { email: 'learner@gmail.com', department: 'Nursing', year: '2' },
+        {
+          email: 'learner@gmail.com',
+          department: 'Nursing',
+          year: '2',
+          fullName: 'Learner One',
+        },
       ],
     });
 
     expect(result.summary.linked).toBe(1);
     expect(students.save).toHaveBeenCalledWith(
-      expect.objectContaining({ collegeId: 'college-1' }),
+      expect.objectContaining({
+        collegeId: 'college-1',
+        firstName: 'Learner',
+        lastName: 'One',
+      }),
     );
     expect(cacheService.invalidateCollege).toHaveBeenCalledWith('college-1');
   });
@@ -153,7 +169,12 @@ describe('CollegeInvitesService', () => {
 
     const result = await service.uploadInvites('college-1', {
       students: [
-        { email: 'taken@gmail.com', department: 'B.E', year: '3' },
+        {
+          email: 'taken@gmail.com',
+          department: 'B.E',
+          year: '3',
+          fullName: 'Taken User',
+        },
       ],
     });
 
@@ -178,11 +199,18 @@ describe('CollegeInvitesService', () => {
           email: 'student@democollege.edu',
           department: 'B.E',
           year: '2',
+          fullName: 'Demo Student',
         },
       ],
     });
 
     expect(result.summary.alreadyMember).toBe(1);
+    expect(students.save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        firstName: 'Demo',
+        lastName: 'Student',
+      }),
+    );
     expect(cacheService.invalidateCollege).not.toHaveBeenCalled();
   });
 
@@ -275,7 +303,12 @@ describe('CollegeInvitesService', () => {
     await expect(
       service.createUploadJob('college-1', {
         students: [
-          { email: 'a@x.com', department: 'CS', year: '1' },
+          {
+            email: 'a@x.com',
+            department: 'CS',
+            year: '1',
+            fullName: 'Ada Lovelace',
+          },
         ],
       }),
     ).rejects.toBeInstanceOf(ConflictException);
@@ -286,8 +319,18 @@ describe('CollegeInvitesService', () => {
 
     const result = await service.createUploadJob('college-1', {
       students: [
-        { email: 'A@x.com', department: 'CS', year: '1' },
-        { email: 'a@x.com', department: 'Math', year: '2' },
+        {
+          email: 'A@x.com',
+          department: 'CS',
+          year: '1',
+          fullName: 'Ada Lovelace',
+        },
+        {
+          email: 'a@x.com',
+          department: 'Math',
+          year: '2',
+          fullName: 'Ada Duplicate',
+        },
       ],
     });
 
@@ -295,8 +338,74 @@ describe('CollegeInvitesService', () => {
     expect(uploadJobs.save).toHaveBeenCalledWith(
       expect.objectContaining({
         total: 1,
-        students: [{ email: 'a@x.com', department: 'CS', year: '1' }],
+        students: [
+          {
+            email: 'a@x.com',
+            department: 'CS',
+            year: '1',
+            fullName: 'Ada Lovelace',
+          },
+        ],
       }),
     );
+  });
+
+  it('accepts invite using CSV name only (ignores client name)', async () => {
+    const token = 'a'.repeat(64);
+    invitations.findOne.mockResolvedValue({
+      id: 'inv-1',
+      email: 'new@demo.edu',
+      department: 'CS',
+      year: '1',
+      fullName: 'Sheet Name',
+      collegeId: 'college-1',
+      college,
+      usedAt: null,
+      expiresAt: new Date(Date.now() + 60_000),
+    });
+    students.findOne.mockResolvedValue(null);
+    auth.login.mockResolvedValue({
+      accessToken: 'jwt',
+      student: { id: 'stu-new', email: 'new@demo.edu' },
+    });
+
+    await service.acceptInviteAndAuthenticate({
+      token,
+      password: 'Strong@Pass1',
+      privacyAccepted: true,
+    });
+
+    expect(students.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        firstName: 'Sheet',
+        lastName: 'Name',
+        email: 'new@demo.edu',
+      }),
+    );
+    expect(auth.login).toHaveBeenCalledWith({
+      email: 'new@demo.edu',
+      password: 'Strong@Pass1',
+    });
+  });
+
+  it('rejects accept when invite has no CSV name', async () => {
+    invitations.findOne.mockResolvedValue({
+      id: 'inv-1',
+      email: 'new@demo.edu',
+      fullName: null,
+      collegeId: 'college-1',
+      college,
+      usedAt: null,
+      expiresAt: new Date(Date.now() + 60_000),
+    });
+
+    await expect(
+      service.acceptInviteAndAuthenticate({
+        token: 'b'.repeat(64),
+        password: 'Strong@Pass1',
+        privacyAccepted: true,
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(students.save).not.toHaveBeenCalled();
   });
 });

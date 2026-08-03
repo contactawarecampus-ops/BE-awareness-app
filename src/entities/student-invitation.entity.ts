@@ -35,6 +35,10 @@ export class StudentInvitation {
   @Column({ type: 'varchar', length: 40, nullable: true })
   year: string | null;
 
+  /** Student name from college CSV (`fullName` / `name`); locked on accept. */
+  @Column({ type: 'varchar', length: 120, nullable: true })
+  fullName: string | null;
+
   @Column()
   tokenHash: string;
 

@@ -73,10 +73,12 @@ function dedupeInviteRows(rows: InviteStudentRowDto[]): {
       continue;
     }
     seen.add(email);
+    const fullName = row.fullName.trim();
     students.push({
       email,
       department: row.department.trim(),
       year: row.year.trim(),
+      fullName,
     });
   }
   return { students, duplicateCount };
@@ -575,16 +577,43 @@ export class CollegeInvitesService implements OnModuleInit {
     };
   }
 
+  /**
+   * Public preview for accept form — returns college + CSV name (locked on accept).
+   * Does not consume the invite.
+   */
+  async previewInvitation(token: string) {
+    const raw = token?.trim() ?? '';
+    if (raw.length < 32) {
+      throw new UnauthorizedException('Invalid or expired invitation');
+    }
+    const tokenHash = hashInviteToken(raw);
+    const invite = await this.invitations.findOne({
+      where: {
+        tokenHash,
+        usedAt: IsNull(),
+        expiresAt: MoreThan(new Date()),
+      },
+      relations: ['college'],
+    });
+
+    if (!invite?.college?.active || invite.college.isIndependentPool) {
+      throw new UnauthorizedException('Invalid or expired invitation');
+    }
+
+    return {
+      email: invite.email,
+      fullName: invite.fullName,
+      department: invite.department,
+      year: invite.year,
+      collegeName: invite.college.name,
+    };
+  }
+
   async acceptInviteAndAuthenticate(dto: AcceptInviteDto) {
     if (!isStrongPassword(dto.password)) {
       throw new BadRequestException(
         'Password must include 8+ characters, upper and lowercase letters, a number, and a symbol',
       );
-    }
-
-    const fullName = sanitizePlainText(dto.fullName);
-    if (fullName.length < 2) {
-      throw new BadRequestException('Full name is required');
     }
 
     const tokenHash = hashInviteToken(dto.token.trim());
@@ -599,6 +628,14 @@ export class CollegeInvitesService implements OnModuleInit {
 
     if (!invite?.college?.active || invite.college.isIndependentPool) {
       throw new UnauthorizedException('Invalid or expired invitation');
+    }
+
+    // Name is owned by the college CSV — never trust a client-supplied name.
+    const fullName = sanitizePlainText(invite.fullName ?? '');
+    if (fullName.length < 2) {
+      throw new BadRequestException(
+        'This invite is missing a student name. Ask your college to re-invite you with fullName in the CSV.',
+      );
     }
 
     const email = invite.email.toLowerCase();
@@ -656,6 +693,7 @@ export class CollegeInvitesService implements OnModuleInit {
       email: row.email,
       department: row.department,
       year: row.year,
+      fullName: row.fullName,
       expiresAt: row.expiresAt.toISOString(),
       usedAt: row.usedAt?.toISOString() ?? null,
       linkedStudentId: row.linkedStudentId,
@@ -673,12 +711,21 @@ export class CollegeInvitesService implements OnModuleInit {
       ? sanitizePlainText(row.department).slice(0, 80)
       : null;
     const year = row.year ? sanitizePlainText(row.year).slice(0, 40) : null;
+    const fullName = sanitizePlainText(row.fullName ?? '').slice(0, 120);
 
     if (!isValidEmail(email)) {
       return {
         email: row.email,
         status: 'invalid',
         message: 'Invalid email address',
+      };
+    }
+
+    if (fullName.length < 2) {
+      return {
+        email,
+        status: 'invalid',
+        message: 'Full name is required (CSV fullName or name column)',
       };
     }
 
@@ -691,6 +738,11 @@ export class CollegeInvitesService implements OnModuleInit {
       if (existing.collegeId === college.id) {
         if (department) existing.department = department;
         if (year) existing.year = year;
+        {
+          const parts = splitFullName(fullName);
+          existing.firstName = parts.firstName;
+          existing.lastName = parts.lastName || parts.firstName;
+        }
         await this.students.save(existing);
         return {
           email,
@@ -703,6 +755,11 @@ export class CollegeInvitesService implements OnModuleInit {
         existing.collegeId = college.id;
         if (department) existing.department = department;
         if (year) existing.year = year;
+        {
+          const parts = splitFullName(fullName);
+          existing.firstName = parts.firstName;
+          existing.lastName = parts.lastName || parts.firstName;
+        }
         await this.students.save(existing);
 
         await this.upsertInvitationRecord({
@@ -710,6 +767,7 @@ export class CollegeInvitesService implements OnModuleInit {
           email,
           department,
           year,
+          fullName,
           linkedStudentId: existing.id,
           markUsed: true,
         });
@@ -748,6 +806,7 @@ export class CollegeInvitesService implements OnModuleInit {
       pending.expiresAt = expiresAt;
       pending.department = department ?? pending.department;
       pending.year = year ?? pending.year;
+      pending.fullName = fullName;
       pending.linkedStudentId = null;
       await this.invitations.save(pending);
     } else {
@@ -757,6 +816,7 @@ export class CollegeInvitesService implements OnModuleInit {
           email,
           department,
           year,
+          fullName,
           tokenHash,
           expiresAt,
           usedAt: null,
@@ -795,6 +855,7 @@ export class CollegeInvitesService implements OnModuleInit {
     email: string;
     department: string | null;
     year: string | null;
+    fullName?: string | null;
     linkedStudentId: string;
     markUsed: boolean;
   }) {
@@ -805,6 +866,7 @@ export class CollegeInvitesService implements OnModuleInit {
     if (existing) {
       existing.department = params.department ?? existing.department;
       existing.year = params.year ?? existing.year;
+      if (params.fullName) existing.fullName = params.fullName;
       existing.linkedStudentId = params.linkedStudentId;
       if (params.markUsed) existing.usedAt = now;
       await this.invitations.save(existing);
@@ -818,6 +880,7 @@ export class CollegeInvitesService implements OnModuleInit {
         email: params.email,
         department: params.department,
         year: params.year,
+        fullName: params.fullName ?? null,
         tokenHash: hashInviteToken(rawToken),
         expiresAt: now,
         usedAt: params.markUsed ? now : null,

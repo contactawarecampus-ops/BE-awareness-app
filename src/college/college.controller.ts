@@ -175,6 +175,13 @@ export class CollegeController {
     return this.invites.resendInvitation(user.collegeId, id);
   }
 
+  /** Public — preview invite (email + optional CSV name) without consuming it */
+  @Get('invitations/preview')
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  previewInvite(@Query('token') token: string) {
+    return this.invites.previewInvitation(token);
+  }
+
   /** Public — student accepts invite link and creates account */
   @Post('invitations/accept')
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
