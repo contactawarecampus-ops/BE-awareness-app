@@ -7,8 +7,9 @@ import {
 describe('password.utils', () => {
   it('requires all four password rules', () => {
     expect(isStrongPassword('Student@123')).toBe(true);
+    expect(isStrongPassword('Student123')).toBe(true);
     expect(isStrongPassword('student@123')).toBe(false);
-    expect(isStrongPassword('Student123')).toBe(false);
+    expect(isStrongPassword('Studentabc')).toBe(false);
     expect(isStrongPassword('Short1!')).toBe(false);
   });
 

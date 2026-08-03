@@ -612,7 +612,7 @@ export class CollegeInvitesService implements OnModuleInit {
   async acceptInviteAndAuthenticate(dto: AcceptInviteDto) {
     if (!isStrongPassword(dto.password)) {
       throw new BadRequestException(
-        'Password must include 8+ characters, upper and lowercase letters, a number, and a symbol',
+        'Password must include 8+ characters, upper and lowercase letters, and a number',
       );
     }
 
