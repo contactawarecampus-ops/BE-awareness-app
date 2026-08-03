@@ -34,7 +34,7 @@ describe('StudentService (milestone 1 dashboard)', () => {
     jest.clearAllMocks();
     moduleProgress.exist.mockResolvedValue(true);
     assessmentAttempts.exist.mockResolvedValue(false);
-    certificates.exist.mockResolvedValue(false);
+    certificates.findOne.mockResolvedValue(null);
     const moduleRef: TestingModule = await Test.createTestingModule({
       providers: [
         StudentService,
@@ -146,6 +146,7 @@ describe('StudentService (milestone 1 dashboard)', () => {
       lessonsTotal: 3,
     });
     expect(dashboard.assessment.locked).toBe(true);
+    expect(dashboard.certificate).toEqual({ earned: false, code: null });
     expect(dashboard.modules).toHaveLength(2);
     expect(dashboard.modules[0]).toEqual(
       expect.objectContaining({
@@ -242,6 +243,57 @@ describe('StudentService (milestone 1 dashboard)', () => {
     const dashboard = await service.getDashboard(FIXTURE_IDS.student);
 
     expect(dashboard.progress.overallPercent).toBe(100);
+    expect(dashboard.certificate).toEqual({ earned: false, code: null });
+  });
+
+  it('returns certificate earned when a certificate row exists', async () => {
+    const graph = buildDashboardGraph();
+    students.findOne.mockResolvedValue(graph.student);
+    enrollments.findOne.mockResolvedValue(graph.enrollment);
+    modules.find.mockResolvedValue(graph.modules);
+    lessonProgress.find.mockResolvedValue(
+      graph.lessonProgress.map((row) => ({
+        ...row,
+        status: 'done' as const,
+        progressPercent: 100,
+      })),
+    );
+    moduleProgress.find.mockResolvedValue([
+      {
+        ...graph.moduleProgress[0],
+        status: 'complete' as const,
+        lessonsDone: 1,
+      },
+      {
+        ...graph.moduleProgress[1],
+        status: 'complete' as const,
+        lessonsDone: 2,
+      },
+    ]);
+    assessmentAttempts.exist.mockResolvedValue(true);
+    certificates.findOne.mockResolvedValue({ code: 'AC-2026-00090001' });
+
+    const dashboard = await service.getDashboard(FIXTURE_IDS.student);
+
+    expect(dashboard.progress.overallPercent).toBe(100);
+    expect(dashboard.certificate).toEqual({
+      earned: true,
+      code: 'AC-2026-00090001',
+    });
+  });
+
+  it('does not mark certificate earned for malformed codes', async () => {
+    const graph = buildDashboardGraph();
+    students.findOne.mockResolvedValue(graph.student);
+    enrollments.findOne.mockResolvedValue(graph.enrollment);
+    modules.find.mockResolvedValue(graph.modules);
+    lessonProgress.find.mockResolvedValue([]);
+    moduleProgress.find.mockResolvedValue([]);
+    certificates.findOne.mockResolvedValue({ code: 'NOT-A-VALID-CODE' });
+
+    const dashboard = await service.getDashboard(FIXTURE_IDS.student);
+
+    expect(dashboard.certificate).toEqual({ earned: false, code: null });
   });
 
   it('throws when student is missing', async () => {

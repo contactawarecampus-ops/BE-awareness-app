@@ -1,7 +1,34 @@
 import { EntityManager, QueryFailedError } from 'typeorm';
 import { Certificate } from '../entities/certificate.entity';
 import { CertificateCounter } from '../entities/certificate-counter.entity';
-import { allocateCertificateCode } from './certificate-code.util';
+import {
+  allocateCertificateCode,
+  isValidCertificateCode,
+  normalizeCertificateCode,
+} from './certificate-code.util';
+
+describe('certificate code helpers', () => {
+  it('accepts legacy 6-digit and 8-digit codes', () => {
+    expect(isValidCertificateCode('AC-2026-000001')).toBe(true);
+    expect(isValidCertificateCode('AC-2026-00090001')).toBe(true);
+    expect(isValidCertificateCode('ac-2026-00090001')).toBe(true);
+  });
+
+  it('rejects malformed codes', () => {
+    expect(isValidCertificateCode(null)).toBe(false);
+    expect(isValidCertificateCode('')).toBe(false);
+    expect(isValidCertificateCode('AC-26-1')).toBe(false);
+    expect(isValidCertificateCode('HACKED')).toBe(false);
+    expect(isValidCertificateCode('AC-2026-00090001<script>')).toBe(false);
+  });
+
+  it('normalizes to uppercase', () => {
+    expect(normalizeCertificateCode('ac-2026-00090001')).toBe(
+      'AC-2026-00090001',
+    );
+    expect(normalizeCertificateCode('bad')).toBeNull();
+  });
+});
 
 describe('allocateCertificateCode', () => {
   function buildManager(opts?: {

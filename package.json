@@ -21,7 +21,11 @@
     "test:milestone": "npm test && npm run test:e2e",
     "seed": "ts-node -r tsconfig-paths/register scripts/run-seed.ts",
     "seed:roster": "ts-node -r tsconfig-paths/register scripts/seed-college-roster.ts",
-    "activate-college": "ts-node -r tsconfig-paths/register scripts/activate-college.ts"
+    "activate-college": "ts-node -r tsconfig-paths/register scripts/activate-college.ts",
+    "db:migrate": "ts-node -r tsconfig-paths/register scripts/db-migrate.ts",
+    "db:verify": "ts-node -r tsconfig-paths/register scripts/db-verify.ts",
+    "migration:run": "typeorm-ts-node-commonjs migration:run -d src/database/data-source.ts",
+    "migration:show": "typeorm-ts-node-commonjs migration:show -d src/database/data-source.ts"
   },
   "dependencies": {
     "@nestjs/cache-manager": "^3.1.3",

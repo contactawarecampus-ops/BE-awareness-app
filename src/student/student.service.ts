@@ -23,6 +23,7 @@ import {
 } from './dashboard.utils';
 import { UpdatePreferencesDto } from './dto/update-preferences.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
+import { normalizeCertificateCode } from './certificate-code.util';
 
 @Injectable()
 export class StudentService {
@@ -214,7 +215,7 @@ export class StudentService {
     const lessonIds = allLessons.map((l) => l.id);
     const moduleIds = modules.map((m) => m.id);
 
-    const [lessonProgRows, moduleProgRows, hasPassed, hasCertificate] =
+    const [lessonProgRows, moduleProgRows, hasPassed, certificate] =
       await Promise.all([
         lessonIds.length
           ? this.lessonProgress.find({
@@ -229,11 +230,14 @@ export class StudentService {
         this.assessmentAttempts.exist({
           where: { studentId, courseId: course.id, passed: true },
         }),
-        this.certificates.exist({
+        this.certificates.findOne({
           where: { studentId, courseId: course.id },
+          select: ['code'],
         }),
       ]);
+    const hasCertificate = Boolean(certificate);
     const courseComplete = hasPassed || hasCertificate;
+    const safeCertificateCode = normalizeCertificateCode(certificate?.code);
 
     const lessonProgByLessonId = new Map(
       lessonProgRows.map((row) => [row.lessonId, row]),
@@ -371,6 +375,11 @@ export class StudentService {
         detail: assessmentUnlocked
           ? `You need ${course.passThresholdPercent}% to earn your certificate.`
           : `Complete all lessons to unlock the final assessment. You need ${course.passThresholdPercent}% to earn your certificate.`,
+      },
+      certificate: {
+        // Only mark earned when a valid AC-YYYY-###### code exists for this student/course.
+        earned: Boolean(safeCertificateCode),
+        code: safeCertificateCode,
       },
       progress: {
         overallPercent,
