@@ -1,3 +1,4 @@
+import { Transform } from 'class-transformer';
 import {
   Equals,
   IsIn,
@@ -6,13 +7,13 @@ import {
   MaxLength,
   ValidateIf,
 } from 'class-validator';
-import { Transform } from 'class-transformer';
+import { stripControlCharacters } from '../../common/security/sanitize';
 
 function stripControls(value: unknown) {
   if (typeof value !== 'string') {
     return value;
   }
-  return value.replace(/[\u0000-\u001F\u007F]/g, '').trim();
+  return stripControlCharacters(value).trim();
 }
 
 export class UpdatePreferencesDto {

@@ -1,10 +1,5 @@
 export type InviteRowResultStatus =
-  | 'invited'
-  | 'already_member'
-  | 'linked'
-  | 'conflict'
-  | 'invalid'
-  | 'resent';
+  'invited' | 'already_member' | 'linked' | 'conflict' | 'invalid' | 'resent';
 
 export type InviteRowResult = {
   email: string;

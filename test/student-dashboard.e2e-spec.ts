@@ -49,7 +49,8 @@ describe('Student dashboard milestone API (e2e)', () => {
       unlocksAfter: 'all_modules',
       passThresholdPercent: 80,
       message: 'Final assessment unlocks after all lessons',
-      detail: 'Complete all lessons to unlock the final assessment. You need 80% to earn your certificate.',
+      detail:
+        'Complete all lessons to unlock the final assessment. You need 80% to earn your certificate.',
     },
     progress: {
       overallPercent: 38,
@@ -91,7 +92,9 @@ describe('Student dashboard milestone API (e2e)', () => {
     expect(res.body.resume.lessonId).toBe('m2-l3');
     expect(res.body.assessment.locked).toBe(true);
     expect(res.body.catalogue.modules).toBe(4);
-    expect(mocks.student.getDashboard).toHaveBeenCalledWith(FIXTURE_IDS.student);
+    expect(mocks.student.getDashboard).toHaveBeenCalledWith(
+      FIXTURE_IDS.student,
+    );
   });
 
   describe('PATCH /api/student/preferences', () => {
@@ -159,7 +162,9 @@ describe('Student dashboard milestone API (e2e)', () => {
 
       expect(res.body.courses[0].title).toBe('HIV & Sexual Health Awareness');
       expect(res.body.courses[0].action).toBe('start_program');
-      expect(mocks.student.listCourses).toHaveBeenCalledWith(FIXTURE_IDS.student);
+      expect(mocks.student.listCourses).toHaveBeenCalledWith(
+        FIXTURE_IDS.student,
+      );
     });
   });
 });

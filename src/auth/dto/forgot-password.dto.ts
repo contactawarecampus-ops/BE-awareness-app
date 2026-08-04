@@ -1,10 +1,9 @@
 import { Transform } from 'class-transformer';
-import { IsEmail, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsEmail, MaxLength } from 'class-validator';
+import { trimLowerEmail } from '../../common/dto/transforms';
 
 export class ForgotPasswordDto {
-  @Transform(({ value }) =>
-    typeof value === 'string' ? value.trim().toLowerCase() : value,
-  )
+  @Transform(trimLowerEmail)
   @IsEmail()
   @MaxLength(254)
   email: string;

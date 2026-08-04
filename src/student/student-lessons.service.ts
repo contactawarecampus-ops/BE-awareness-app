@@ -8,10 +8,7 @@ import { DataSource, EntityManager, In, Repository } from 'typeorm';
 import { CourseModule } from '../entities/course-module.entity';
 import { Enrollment } from '../entities/enrollment.entity';
 import { Lesson } from '../entities/lesson.entity';
-import {
-  LessonProgress,
-  LessonProgressStatus,
-} from '../entities/lesson-progress.entity';
+import { LessonProgress } from '../entities/lesson-progress.entity';
 import { ModuleProgress } from '../entities/module-progress.entity';
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/i;
@@ -68,7 +65,12 @@ export class StudentLessonsService {
               studentId,
               lessonId: In(siblingIds),
             },
-            select: ['lessonId', 'status', 'progressPercent', 'minutesRemaining'],
+            select: [
+              'lessonId',
+              'status',
+              'progressPercent',
+              'minutesRemaining',
+            ],
           });
     const progressByLessonId = new Map(
       progressRows.map((row) => [row.lessonId, row]),
@@ -80,8 +82,7 @@ export class StudentLessonsService {
       throw new ForbiddenException('This lesson is locked');
     }
 
-    const lessonNumber =
-      siblings.findIndex((s) => s.id === lesson.id) + 1;
+    const lessonNumber = siblings.findIndex((s) => s.id === lesson.id) + 1;
     const next = siblings[lessonNumber] ?? null;
     const nextProgress = next ? progressByLessonId.get(next.id) : undefined;
 
@@ -93,8 +94,7 @@ export class StudentLessonsService {
         minutes: lesson.minutes,
         status,
         progressPercent: ownProgress?.progressPercent ?? 0,
-        minutesRemaining:
-          ownProgress?.minutesRemaining ?? lesson.minutes,
+        minutesRemaining: ownProgress?.minutesRemaining ?? lesson.minutes,
         body: lesson.body ?? [],
         callout: lesson.callout
           ? { title: 'Worth remembering', body: lesson.callout }
@@ -115,7 +115,7 @@ export class StudentLessonsService {
             title: s.title,
             kind: s.kind,
             minutes: s.minutes,
-            status: (p?.status ?? 'locked') as LessonProgressStatus,
+            status: p?.status ?? 'locked',
           };
         }),
       },
@@ -123,11 +123,11 @@ export class StudentLessonsService {
         ? {
             id: next.slug,
             title: next.title,
-            status: (nextProgress?.status ?? 'locked') as LessonProgressStatus,
+            status: nextProgress?.status ?? 'locked',
           }
         : null,
       quizAvailable: false, // legacy field — module quizzes removed; final assessment only
-      };
+    };
   }
 
   /**
@@ -161,7 +161,7 @@ export class StudentLessonsService {
         throw new NotFoundException('Lesson not found');
       }
 
-      let progress = await progressRepo.findOne({
+      const progress = await progressRepo.findOne({
         where: { studentId, lessonId: lesson.id },
         lock: { mode: 'pessimistic_write' },
       });
@@ -354,7 +354,11 @@ export class StudentLessonsService {
 
   private assertSlug(slug: string): string {
     const normalized = slug.trim();
-    if (!normalized || normalized.length > 64 || !SLUG_PATTERN.test(normalized)) {
+    if (
+      !normalized ||
+      normalized.length > 64 ||
+      !SLUG_PATTERN.test(normalized)
+    ) {
       throw new NotFoundException('Lesson not found');
     }
     return normalized;

@@ -142,17 +142,19 @@ export class CollegeStudentsService {
     };
 
     const joinRoster = (qb: SelectQueryBuilder<Enrollment>) => {
-      qb.innerJoin('e.student', 's').leftJoin(
-        Certificate,
-        'cert',
-        'cert.studentId = s.id AND cert.courseId = :courseId',
-        { courseId: course.id },
-      ).leftJoin(
-        AssessmentAttempt,
-        'pass',
-        'pass.studentId = s.id AND pass.courseId = :courseId AND pass.passed = true',
-        { courseId: course.id },
-      );
+      qb.innerJoin('e.student', 's')
+        .leftJoin(
+          Certificate,
+          'cert',
+          'cert.studentId = s.id AND cert.courseId = :courseId',
+          { courseId: course.id },
+        )
+        .leftJoin(
+          AssessmentAttempt,
+          'pass',
+          'pass.studentId = s.id AND pass.courseId = :courseId AND pass.passed = true',
+          { courseId: course.id },
+        );
 
       if (moduleIds.length > 0) {
         qb.leftJoin(
@@ -186,8 +188,7 @@ export class CollegeStudentsService {
       .getRawOne<{ cnt: string }>();
     const total = Number(totalRaw?.cnt ?? 0);
     const totalPages = total === 0 ? 0 : Math.ceil(total / opts.pageSize);
-    const safePage =
-      totalPages === 0 ? 1 : Math.min(opts.page, totalPages);
+    const safePage = totalPages === 0 ? 1 : Math.min(opts.page, totalPages);
     const offset = (safePage - 1) * opts.pageSize;
 
     let pageRows: CollegeStudentRow[] = [];
@@ -278,9 +279,14 @@ export class CollegeStudentsService {
   ): Promise<string[]> {
     const rows = await this.students
       .createQueryBuilder('s')
-      .innerJoin(Enrollment, 'e', 'e.studentId = s.id AND e.courseId = :courseId', {
-        courseId,
-      })
+      .innerJoin(
+        Enrollment,
+        'e',
+        'e.studentId = s.id AND e.courseId = :courseId',
+        {
+          courseId,
+        },
+      )
       .select('DISTINCT s.department', 'department')
       .where('s.collegeId = :collegeId', { collegeId })
       .andWhere('s.department IS NOT NULL')
@@ -296,9 +302,14 @@ export class CollegeStudentsService {
   ): Promise<string[]> {
     const rows = await this.students
       .createQueryBuilder('s')
-      .innerJoin(Enrollment, 'e', 'e.studentId = s.id AND e.courseId = :courseId', {
-        courseId,
-      })
+      .innerJoin(
+        Enrollment,
+        'e',
+        'e.studentId = s.id AND e.courseId = :courseId',
+        {
+          courseId,
+        },
+      )
       .select('DISTINCT s.year', 'year')
       .where('s.collegeId = :collegeId', { collegeId })
       .andWhere('s.year IS NOT NULL')

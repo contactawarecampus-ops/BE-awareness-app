@@ -29,7 +29,12 @@ export type CollegeOutcomeSummary = {
 };
 
 export type CollegeOutcomeSnapshot = {
-  course: { id: string; slug: string; title: string; estimatedMinutes: number | null };
+  course: {
+    id: string;
+    slug: string;
+    title: string;
+    estimatedMinutes: number | null;
+  };
   summary: CollegeOutcomeSummary;
   funnel: AnalyticsFunnelStep[];
   byDepartment: AnalyticsDepartmentRow[];
@@ -146,8 +151,7 @@ export class CollegeAnalyticsService {
       for (const row of progressRows) {
         if (row.status === 'complete') {
           const set =
-            completedModuleIdsByStudent.get(row.studentId) ??
-            new Set<string>();
+            completedModuleIdsByStudent.get(row.studentId) ?? new Set<string>();
           set.add(row.moduleId);
           completedModuleIdsByStudent.set(row.studentId, set);
           startedIds.add(row.studentId);

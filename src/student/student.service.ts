@@ -1,7 +1,4 @@
-import {
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { toPublicStudent } from '../auth/mappers/public-student.mapper';
@@ -71,7 +68,9 @@ export class StudentService {
         lessonCount: course.plannedLessonCount,
         estimatedMinutes: course.estimatedMinutes,
         action:
-          course.status === 'available' ? ('start_program' as const) : ('coming_soon' as const),
+          course.status === 'available'
+            ? ('start_program' as const)
+            : ('coming_soon' as const),
         enrolled: enrolledIds.has(course.id),
         isDefault: course.slug === HIV_COURSE_SLUG,
       })),
@@ -148,7 +147,10 @@ export class StudentService {
     if (dto.year !== undefined) {
       student.year = dto.year;
     }
-    if (dto.privacyContractAccepted === true && !student.privacyContractAcceptedAt) {
+    if (
+      dto.privacyContractAccepted === true &&
+      !student.privacyContractAcceptedAt
+    ) {
       student.privacyContractAcceptedAt = new Date();
     }
 
@@ -261,8 +263,7 @@ export class StudentService {
       });
 
       const lessonsDone =
-        mp?.lessonsDone ??
-        lessonsDto.filter((l) => l.status === 'done').length;
+        mp?.lessonsDone ?? lessonsDto.filter((l) => l.status === 'done').length;
 
       // Heal: all lessons done → module complete (no separate module quiz)
       let status = mp?.status ?? 'locked';
@@ -296,7 +297,9 @@ export class StudentService {
 
     const lessonsDone = modulesDto.reduce((sum, m) => sum + m.lessonsDone, 0);
     const lessonsTotal = allLessons.length;
-    const modulesDone = modulesDto.filter((m) => m.status === 'complete').length;
+    const modulesDone = modulesDto.filter(
+      (m) => m.status === 'complete',
+    ).length;
     const overallPercent = computeOverallPercent(
       modulesDone,
       modulesDto.length,

@@ -83,13 +83,11 @@ describe('AuthService (auth + onboarding)', () => {
   });
 
   describe('resolveCollegeByEmail', () => {
-    it('never maps students by email domain (invites own college membership)', async () => {
+    it('never maps students by email domain (invites own college membership)', () => {
       const college = buildCollege();
       colleges.findOne.mockResolvedValue(college);
 
-      await expect(
-        service.resolveCollegeByEmail('you@democollege.edu'),
-      ).resolves.toEqual({
+      expect(service.resolveCollegeByEmail('you@democollege.edu')).toEqual({
         recognised: false,
         independentAllowed: true,
       });

@@ -13,7 +13,9 @@ export function collegeStudentStatusSql(modulesTotalParam = ':modulesTotal') {
         THEN 'in_progress'
       ELSE 'not_started'
     END
-  `.replace(/\s+/g, ' ').trim();
+  `
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 export type RosterRawRow = {

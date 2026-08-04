@@ -7,12 +7,13 @@ import {
   MinLength,
   ValidateIf,
 } from 'class-validator';
+import { stripControlCharacters } from '../../common/security/sanitize';
 
 function stripControls(value: unknown) {
   if (typeof value !== 'string') {
     return value;
   }
-  return value.replace(/[\u0000-\u001F\u007F]/g, '').trim();
+  return stripControlCharacters(value).trim();
 }
 
 export class UpdateProfileDto {

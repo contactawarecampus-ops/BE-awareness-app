@@ -1,4 +1,8 @@
-import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { AuthService } from '../auth/auth.service';
@@ -71,10 +75,7 @@ describe('CollegeInvitesService', () => {
     colleges.findOne.mockResolvedValue(college);
     uploadJobs.query.mockResolvedValue([[], 0]);
 
-    cacheService = new CollegeCacheService(
-      mockCache as never,
-      config as never,
-    );
+    cacheService = new CollegeCacheService(mockCache as never, config as never);
     jest.spyOn(cacheService, 'invalidateCollege');
 
     const module: TestingModule = await Test.createTestingModule({

@@ -1,8 +1,13 @@
-const CONTROL_CHARS = /[\u0000-\u001F\u007F]/g;
+const CONTROL_CHARS = /\p{Cc}/gu;
+
+/** Remove Unicode control characters (C0, DEL, etc.). */
+export function stripControlCharacters(value: string): string {
+  return value.replace(CONTROL_CHARS, '');
+}
 
 /** Strip control characters and collapse whitespace for user-facing text fields. */
 export function sanitizePlainText(value: string): string {
-  return value.replace(CONTROL_CHARS, '').replace(/\s+/g, ' ').trim();
+  return stripControlCharacters(value).replace(/\s+/g, ' ').trim();
 }
 
 /**

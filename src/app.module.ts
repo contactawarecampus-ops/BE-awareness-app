@@ -29,7 +29,9 @@ import { PublicModule } from './public/public.module';
       useFactory: (config: ConfigService) => {
         const synchronize = config.get<string>('DB_SYNC', 'false') === 'true';
         if (process.env.NODE_ENV === 'production' && synchronize) {
-          throw new Error('DB_SYNC must be false in production — use migrations');
+          throw new Error(
+            'DB_SYNC must be false in production — use migrations',
+          );
         }
         const host = config.get<string>('DB_HOST', 'localhost');
         const isLocal = host === 'localhost' || host === '127.0.0.1';

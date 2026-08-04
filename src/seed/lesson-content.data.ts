@@ -219,8 +219,7 @@ export const LESSON_CONTENT_BY_SLUG: Record<
     ],
     callout: 'Confidentiality builds trust.',
     tryIt: {
-      prompt:
-        'Should someone’s HIV status be shared without permission?',
+      prompt: 'Should someone’s HIV status be shared without permission?',
       options: [
         {
           id: 'a',
@@ -273,8 +272,7 @@ export const LESSON_CONTENT_BY_SLUG: Record<
       'Absence of symptoms is not evidence of absence of infection — testing is the only reliable way to know.',
       'Prevention, testing, and treatment reduce harm for you and partners.',
     ],
-    callout:
-      'Absence of symptoms is not evidence of absence of infection.',
+    callout: 'Absence of symptoms is not evidence of absence of infection.',
     tryIt: {
       prompt:
         'A friend says: “I’d know if I had something.” What’s most helpful to say?',
@@ -284,8 +282,7 @@ export const LESSON_CONTENT_BY_SLUG: Record<
           label:
             '“A lot of infections don’t show anything — a test is the only way to be sure.”',
           correct: true,
-          feedback:
-            'Yes — factual, and it points to something they can do.',
+          feedback: 'Yes — factual, and it points to something they can do.',
         },
         {
           id: 'b',
@@ -372,8 +369,7 @@ export const LESSON_CONTENT_BY_SLUG: Record<
           id: 'b',
           label: '“A person living with HIV” — factual and person-first',
           correct: true,
-          feedback:
-            'Yes — person-first language keeps dignity at the centre.',
+          feedback: 'Yes — person-first language keeps dignity at the centre.',
         },
       ],
     },
@@ -421,8 +417,7 @@ export const LESSON_CONTENT_BY_SLUG: Record<
           id: 'a',
           label: 'Forward it in the group chat so everyone is “aware”',
           correct: false,
-          feedback:
-            'Pause first. Forwarding myths spreads stigma and harm.',
+          feedback: 'Pause first. Forwarding myths spreads stigma and harm.',
         },
         {
           id: 'b',
@@ -447,7 +442,8 @@ export const LESSON_CONTENT_BY_SLUG: Record<
       options: [
         {
           id: 'a',
-          label: 'Feelings alone are enough to know someone’s HIV or STI status',
+          label:
+            'Feelings alone are enough to know someone’s HIV or STI status',
           correct: false,
           feedback:
             'Feelings and appearance are not a diagnosis. Testing and facts matter.',

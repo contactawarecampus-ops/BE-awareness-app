@@ -57,7 +57,7 @@ import { CollegeJwtStrategy } from './strategies/college-jwt.strategy';
           config.get<string>('JWT_SECRET') ||
           'dev-only-local-secret-min-32-chars!!',
         signOptions: {
-          expiresIn: config.get('JWT_EXPIRES_IN', '1h') as `${number}h`,
+          expiresIn: config.get('JWT_EXPIRES_IN', '1h'),
           algorithm: 'HS256',
         },
       }),

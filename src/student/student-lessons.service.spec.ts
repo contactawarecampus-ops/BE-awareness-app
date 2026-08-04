@@ -1,7 +1,4 @@
-import {
-  ForbiddenException,
-  NotFoundException,
-} from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
@@ -404,10 +401,9 @@ describe('StudentLessonsService', () => {
       }).compile();
 
       await expect(
-        moduleRef.get(StudentLessonsService).completeLesson(
-          FIXTURE_IDS.student,
-          'm2-l1',
-        ),
+        moduleRef
+          .get(StudentLessonsService)
+          .completeLesson(FIXTURE_IDS.student, 'm2-l1'),
       ).rejects.toBeInstanceOf(NotFoundException);
     });
 
@@ -466,10 +462,9 @@ describe('StudentLessonsService', () => {
       }).compile();
 
       await expect(
-        moduleRef.get(StudentLessonsService).completeLesson(
-          FIXTURE_IDS.student,
-          'm2-l2',
-        ),
+        moduleRef
+          .get(StudentLessonsService)
+          .completeLesson(FIXTURE_IDS.student, 'm2-l2'),
       ).rejects.toBeInstanceOf(ForbiddenException);
       expect(progressRepo.save).not.toHaveBeenCalled();
     });

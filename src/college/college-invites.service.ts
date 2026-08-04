@@ -13,10 +13,7 @@ import { createHash, randomBytes } from 'crypto';
 import { In, IsNull, MoreThan, Repository } from 'typeorm';
 import { AuthService } from '../auth/auth.service';
 import { MailService } from '../auth/mail.service';
-import {
-  isStrongPassword,
-  splitFullName,
-} from '../auth/utils/password.utils';
+import { isStrongPassword, splitFullName } from '../auth/utils/password.utils';
 import { sanitizePlainText } from '../common/security/sanitize';
 import { College } from '../entities/college.entity';
 import {
@@ -26,10 +23,7 @@ import {
 import { Student } from '../entities/student.entity';
 import { StudentInvitation } from '../entities/student-invitation.entity';
 import { AcceptInviteDto } from './dto/accept-invite.dto';
-import {
-  InviteRowResult,
-  UploadInvitesResponse,
-} from './dto/invite-result';
+import { InviteRowResult, UploadInvitesResponse } from './dto/invite-result';
 import {
   ListCollegeInvitationsDto,
   type CollegeInviteListStatus,
@@ -98,10 +92,7 @@ function clampPageSize(value: number | undefined): number {
 }
 
 export type CollegeInviteListStatusLabel =
-  | 'pending'
-  | 'expired'
-  | 'accepted'
-  | 'linked';
+  'pending' | 'expired' | 'accepted' | 'linked';
 
 @Injectable()
 export class CollegeInvitesService implements OnModuleInit {
@@ -197,9 +188,7 @@ export class CollegeInvitesService implements OnModuleInit {
 
     const rawToken = randomBytes(INVITE_TOKEN_BYTES).toString('hex');
     invite.tokenHash = hashInviteToken(rawToken);
-    invite.expiresAt = new Date(
-      Date.now() + INVITE_EXPIRY_HOURS * 60 * 60_000,
-    );
+    invite.expiresAt = new Date(Date.now() + INVITE_EXPIRY_HOURS * 60 * 60_000);
     await this.invitations.save(invite);
 
     try {
@@ -267,11 +256,7 @@ export class CollegeInvitesService implements OnModuleInit {
       }
     }
 
-    if (
-      summary.invited > 0 ||
-      summary.resent > 0 ||
-      summary.linked > 0
-    ) {
+    if (summary.invited > 0 || summary.resent > 0 || summary.linked > 0) {
       await this.cache.invalidateCollege(collegeId);
     }
 
@@ -431,7 +416,7 @@ export class CollegeInvitesService implements OnModuleInit {
       params.push(collegeId);
       sql += ` AND "collegeId" = $2`;
     }
-    const result = await repo.query(sql, params);
+    const result: unknown = await repo.query(sql, params);
     // pg returns result array for UPDATE; TypeORM may wrap as [rows, rowCount]
     if (Array.isArray(result) && typeof result[1] === 'number') {
       return result[1];
@@ -797,9 +782,7 @@ export class CollegeInvitesService implements OnModuleInit {
 
     const rawToken = randomBytes(INVITE_TOKEN_BYTES).toString('hex');
     const tokenHash = hashInviteToken(rawToken);
-    const expiresAt = new Date(
-      Date.now() + INVITE_EXPIRY_HOURS * 60 * 60_000,
-    );
+    const expiresAt = new Date(Date.now() + INVITE_EXPIRY_HOURS * 60 * 60_000);
 
     if (pending) {
       pending.tokenHash = tokenHash;

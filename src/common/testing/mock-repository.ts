@@ -15,7 +15,9 @@ export type MockRepository<T extends object = object> = {
 };
 
 /** Lightweight TypeORM repository mock for unit / HTTP contract tests. */
-export function createMockRepository<T extends object = object>(): MockRepository<T> {
+export function createMockRepository<
+  T extends object = object,
+>(): MockRepository<T> {
   return {
     find: jest.fn(),
     findOne: jest.fn(),

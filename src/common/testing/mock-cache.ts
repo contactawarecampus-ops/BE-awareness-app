@@ -2,14 +2,16 @@
 export function createMockCache() {
   const store = new Map<string, unknown>();
   return {
-    get: jest.fn(async <T>(key: string): Promise<T | undefined> => {
-      return store.get(key) as T | undefined;
+    get: jest.fn(<T>(key: string): Promise<T | undefined> => {
+      return Promise.resolve(store.get(key) as T | undefined);
     }),
-    set: jest.fn(async (key: string, value: unknown) => {
+    set: jest.fn((key: string, value: unknown): Promise<void> => {
       store.set(key, value);
+      return Promise.resolve();
     }),
-    del: jest.fn(async (key: string) => {
+    del: jest.fn((key: string): Promise<void> => {
       store.delete(key);
+      return Promise.resolve();
     }),
     store,
   };

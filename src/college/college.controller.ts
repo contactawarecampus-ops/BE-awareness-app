@@ -168,10 +168,7 @@ export class CollegeController {
   @Post('invitations/:id/resend')
   @UseGuards(CollegeJwtAuthGuard)
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
-  resendInvite(
-    @CurrentUser() user: CollegeAuthUser,
-    @Param('id') id: string,
-  ) {
+  resendInvite(@CurrentUser() user: CollegeAuthUser, @Param('id') id: string) {
     return this.invites.resendInvitation(user.collegeId, id);
   }
 

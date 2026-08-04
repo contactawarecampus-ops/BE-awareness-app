@@ -25,7 +25,9 @@ describe('Health (e2e)', () => {
   });
 
   it('GET /api/health returns service health payload', async () => {
-    const res = await request(app.getHttpServer()).get('/api/health').expect(200);
+    const res = await request(app.getHttpServer())
+      .get('/api/health')
+      .expect(200);
     expect(res.body).toEqual(
       expect.objectContaining({
         status: 'ok',

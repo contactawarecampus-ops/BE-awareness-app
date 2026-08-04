@@ -63,8 +63,7 @@ export const ASSESSMENT_QUESTIONS: SeedAssessmentQuestion[] = [
   {
     slug: 'fa-q07',
     sortOrder: 7,
-    statement:
-      'You can tell whether someone has an STI by looking at them.',
+    statement: 'You can tell whether someone has an STI by looking at them.',
     correctIsTrue: false,
     feedback:
       'Appearance is not a diagnosis. Testing is the only reliable way to know.',
@@ -119,8 +118,7 @@ export const ASSESSMENT_QUESTIONS: SeedAssessmentQuestion[] = [
     statement:
       'Pressure or fear during a decision still counts as valid consent.',
     correctIsTrue: false,
-    feedback:
-      'Consent under pressure, fear, or confusion is not freely given.',
+    feedback: 'Consent under pressure, fear, or confusion is not freely given.',
   },
   {
     slug: 'fa-q14',

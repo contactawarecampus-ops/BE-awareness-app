@@ -48,7 +48,8 @@ export class StudentAssessmentService {
   ) {}
 
   async getAssessment(studentId: string) {
-    const { course, modulesTotal } = await this.assertAssessmentAccess(studentId);
+    const { course, modulesTotal } =
+      await this.assertAssessmentAccess(studentId);
 
     const rows = await this.questions.find({
       where: { courseId: course.id },
@@ -217,7 +218,7 @@ export class StudentAssessmentService {
       const passed = percent >= course.passThresholdPercent;
 
       // Retake replaces the previous attempt — one row per student/course
-      let attempt = await attemptsRepo.findOne({
+      const attempt = await attemptsRepo.findOne({
         where: { studentId, courseId: course.id },
         lock: { mode: 'pessimistic_write' },
       });

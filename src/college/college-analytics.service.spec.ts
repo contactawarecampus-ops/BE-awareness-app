@@ -86,7 +86,7 @@ describe('CollegeAnalyticsService', () => {
         })),
       ),
     };
-    enrollments.createQueryBuilder.mockReturnValue(qb as never);
+    enrollments.createQueryBuilder.mockReturnValue(qb);
   }
 
   it('builds funnel, departments, and summary in one snapshot', async () => {

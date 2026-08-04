@@ -56,15 +56,13 @@ describe('CollegeStudentsService', () => {
     });
     students.createQueryBuilder
       .mockReturnValueOnce(
-        makeQb(departments.map((department) => ({ department }))) as never,
+        makeQb(departments.map((department) => ({ department }))),
       )
-      .mockReturnValueOnce(makeQb(years.map((year) => ({ year }))) as never);
+      .mockReturnValueOnce(makeQb(years.map((year) => ({ year }))));
   }
 
   function mockRosterQueries(rows: RawRow[], total = rows.length) {
-    let call = 0;
     enrollments.createQueryBuilder.mockImplementation(() => {
-      call += 1;
       const qb: Record<string, jest.Mock> = {};
       const self = () => qb;
       for (const method of [
@@ -91,10 +89,7 @@ describe('CollegeStudentsService', () => {
   beforeEach(async () => {
     jest.clearAllMocks();
     mockCache.store.clear();
-    cacheService = new CollegeCacheService(
-      mockCache as never,
-      config as never,
-    );
+    cacheService = new CollegeCacheService(mockCache as never, config as never);
 
     const moduleRef: TestingModule = await Test.createTestingModule({
       providers: [
@@ -226,7 +221,7 @@ describe('CollegeStudentsService', () => {
     mockRosterQueries([]);
     mockDistinctQueries([], []);
     const result = await service.listStudents('college-1', {
-      pageSize: 99 as 20,
+      pageSize: 99,
     });
     expect(result.pagination.pageSize).toBe(20);
   });

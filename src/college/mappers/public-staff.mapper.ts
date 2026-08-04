@@ -18,7 +18,9 @@ export type PublicCollegeStaff = {
 export function toPublicCollegeStaff(
   staff: CollegeStaff & { college: College },
 ): PublicCollegeStaff {
-  const initials = `${staff.firstName[0] ?? ''}${staff.lastName[0] ?? ''}`.toUpperCase() || 'CA';
+  const initials =
+    `${staff.firstName[0] ?? ''}${staff.lastName[0] ?? ''}`.toUpperCase() ||
+    'CA';
   return {
     id: staff.id,
     email: staff.email,

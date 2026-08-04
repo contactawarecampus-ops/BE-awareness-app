@@ -129,7 +129,10 @@ describe('StudentAssessmentService', () => {
     it('returns T/F prompts without answers when unlocked', async () => {
       mockUnlockedAccess();
       questions.find.mockResolvedValue(
-        bank.map(({ correctIsTrue: _c, feedback: _f, ...rest }) => rest),
+        bank.map(
+          ({ correctIsTrue: _correctIsTrue, feedback: _feedback, ...rest }) =>
+            rest,
+        ),
       );
       attempts.findOne.mockResolvedValue(null);
       certificates.findOne.mockResolvedValue(null);
@@ -149,7 +152,10 @@ describe('StudentAssessmentService', () => {
 
     it('blocks when modules are incomplete', async () => {
       enrollments.findOne.mockResolvedValue(
-        buildEnrollment({ studentId: FIXTURE_IDS.student, courseId: course.id }),
+        buildEnrollment({
+          studentId: FIXTURE_IDS.student,
+          courseId: course.id,
+        }),
       );
       courses.findOne.mockResolvedValue(course);
       modules.find.mockResolvedValue(moduleRows);
@@ -353,7 +359,10 @@ describe('StudentAssessmentService', () => {
   describe('getCertificate', () => {
     it('returns not found when none issued', async () => {
       enrollments.findOne.mockResolvedValue(
-        buildEnrollment({ studentId: FIXTURE_IDS.student, courseId: course.id }),
+        buildEnrollment({
+          studentId: FIXTURE_IDS.student,
+          courseId: course.id,
+        }),
       );
       certificates.findOne.mockResolvedValue(null);
 
@@ -364,7 +373,10 @@ describe('StudentAssessmentService', () => {
 
     it('returns student certificate payload', async () => {
       enrollments.findOne.mockResolvedValue(
-        buildEnrollment({ studentId: FIXTURE_IDS.student, courseId: course.id }),
+        buildEnrollment({
+          studentId: FIXTURE_IDS.student,
+          courseId: course.id,
+        }),
       );
       certificates.findOne.mockResolvedValue({
         code: 'AC-2026-000001',

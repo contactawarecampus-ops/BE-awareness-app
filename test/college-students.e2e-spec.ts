@@ -125,12 +125,7 @@ describe('College students roster API (e2e)', () => {
         courses: [],
         departments: [],
         years: [],
-        statuses: [
-          'not_started',
-          'in_progress',
-          'completed',
-          'certified',
-        ],
+        statuses: ['not_started', 'in_progress', 'completed', 'certified'],
       },
       applied: {
         course: 'hiv-sexual-health',

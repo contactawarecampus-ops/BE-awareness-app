@@ -35,9 +35,7 @@ export class MailService {
 
   /** When true, student invites are logged only (no Resend send). */
   private inviteEmailLogOnly(): boolean {
-    const mode = (
-      this.config.get<string>('INVITE_EMAIL_MODE') || 'log'
-    )
+    const mode = (this.config.get<string>('INVITE_EMAIL_MODE') || 'log')
       .trim()
       .toLowerCase();
     return mode !== 'send';

@@ -66,9 +66,11 @@ describe('allocateCertificateCode', () => {
         where: jest.fn().mockReturnThis(),
         orderBy: jest.fn().mockReturnThis(),
         limit: jest.fn().mockReturnThis(),
-        getRawOne: jest.fn().mockResolvedValue(
-          opts?.latestCode ? { code: opts.latestCode } : undefined,
-        ),
+        getRawOne: jest
+          .fn()
+          .mockResolvedValue(
+            opts?.latestCode ? { code: opts.latestCode } : undefined,
+          ),
       }),
     };
 

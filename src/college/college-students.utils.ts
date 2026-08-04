@@ -1,8 +1,5 @@
 export type CollegeStudentStatus =
-  | 'not_started'
-  | 'in_progress'
-  | 'completed'
-  | 'certified';
+  'not_started' | 'in_progress' | 'completed' | 'certified';
 
 export const COLLEGE_STUDENT_STATUSES: CollegeStudentStatus[] = [
   'not_started',

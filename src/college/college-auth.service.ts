@@ -11,10 +11,7 @@ import * as bcrypt from 'bcrypt';
 import { createHash, randomBytes } from 'crypto';
 import { IsNull, MoreThan, Repository } from 'typeorm';
 import { MailService } from '../auth/mail.service';
-import {
-  isStrongPassword,
-  splitFullName,
-} from '../auth/utils/password.utils';
+import { isStrongPassword, splitFullName } from '../auth/utils/password.utils';
 import { College } from '../entities/college.entity';
 import { CollegeStaff } from '../entities/college-staff.entity';
 import { StaffPasswordResetToken } from '../entities/staff-password-reset-token.entity';
@@ -60,7 +57,9 @@ export class CollegeAuthService {
   async registerCollege(dto: RegisterCollegeDto) {
     const collegeName = sanitizePlainText(dto.collegeName).slice(0, 160);
     const contactName = sanitizePlainText(dto.contactName).slice(0, 120);
-    const workEmail = sanitizePlainText(dto.workEmail).toLowerCase().slice(0, 254);
+    const workEmail = sanitizePlainText(dto.workEmail)
+      .toLowerCase()
+      .slice(0, 254);
     const contactPhone = sanitizePlainText(dto.contactPhone).slice(0, 32);
     const message = sanitizePlainText(dto.message).slice(0, 2000);
 
@@ -157,7 +156,9 @@ export class CollegeAuthService {
   }> {
     let college: College | null = null;
     if (lookup.collegeId) {
-      college = await this.colleges.findOne({ where: { id: lookup.collegeId } });
+      college = await this.colleges.findOne({
+        where: { id: lookup.collegeId },
+      });
     } else if (lookup.emailDomain) {
       college = await this.colleges.findOne({
         where: { emailDomain: lookup.emailDomain.toLowerCase().trim() },

@@ -51,10 +51,7 @@ export function absoluteLogoUrl(appUrl: string): string {
   }
 
   const base = appUrl.replace(/\/$/, '');
-  if (
-    !base ||
-    /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(base)
-  ) {
+  if (!base || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(base)) {
     return EMAIL_BRAND.publicLogoUrl;
   }
 

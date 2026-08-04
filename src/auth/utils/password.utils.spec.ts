@@ -1,8 +1,4 @@
-import {
-  isStrongPassword,
-  splitFullName,
-  emailDomain,
-} from './password.utils';
+import { isStrongPassword, splitFullName, emailDomain } from './password.utils';
 
 describe('password.utils', () => {
   it('requires all four password rules', () => {

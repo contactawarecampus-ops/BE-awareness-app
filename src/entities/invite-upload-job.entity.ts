@@ -11,10 +11,7 @@ import {
 import { College } from './college.entity';
 
 export type InviteUploadJobStatus =
-  | 'queued'
-  | 'running'
-  | 'completed'
-  | 'failed';
+  'queued' | 'running' | 'completed' | 'failed';
 
 export type InviteUploadJobSummary = {
   invited: number;

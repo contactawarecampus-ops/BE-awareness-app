@@ -20,18 +20,11 @@ import { FaqEntry } from '../entities/faq-entry.entity';
 import { QuizQuestion } from '../entities/quiz-question.entity';
 import { ResourceLink } from '../entities/resource-link.entity';
 import { Student } from '../entities/student.entity';
-import {
-  HIV_COURSE_SLUG,
-  SEED_COURSES,
-  SeedCourse,
-} from './seed-courses.data';
+import { HIV_COURSE_SLUG, SEED_COURSES, SeedCourse } from './seed-courses.data';
 import { ASSESSMENT_QUESTIONS } from './assessment-questions.data';
 import { LESSON_CONTENT_BY_SLUG } from './lesson-content.data';
 import { QUIZ_QUESTIONS_BY_MODULE } from './quiz-questions.data';
-import {
-  SEED_FAQ_ENTRIES,
-  SEED_RESOURCE_LINKS,
-} from './resources-faq.data';
+import { SEED_FAQ_ENTRIES, SEED_RESOURCE_LINKS } from './resources-faq.data';
 
 export const DEMO_STUDENT_EMAIL = 'student@democollege.edu';
 export const DEMO_STUDENT_PASSWORD = 'Student@123';
@@ -73,7 +66,10 @@ export class SeedService implements OnModuleInit {
   ) {}
 
   async onModuleInit() {
-    if (process.env.NODE_ENV === 'test' || process.env.NODE_ENV === 'production') {
+    if (
+      process.env.NODE_ENV === 'test' ||
+      process.env.NODE_ENV === 'production'
+    ) {
       return;
     }
     const enabled = this.config.get<string>('SEED_ON_BOOT', 'false') === 'true';
@@ -252,7 +248,9 @@ export class SeedService implements OnModuleInit {
         for (let i = 0; i < seedMod.lessons.length; i++) {
           const seedLesson = seedMod.lessons[i];
           const content = LESSON_CONTENT_BY_SLUG[seedLesson.slug];
-          let lesson = (mod.lessons ?? []).find((l) => l.slug === seedLesson.slug);
+          let lesson = (mod.lessons ?? []).find(
+            (l) => l.slug === seedLesson.slug,
+          );
           if (!lesson) {
             continue;
           }
@@ -312,9 +310,7 @@ export class SeedService implements OnModuleInit {
   }
 
   /** Upsert 5 questions per HIV module — safe to re-run. */
-  private async ensureQuizQuestions(
-    moduleBySlug: Map<string, CourseModule>,
-  ) {
+  private async ensureQuizQuestions(moduleBySlug: Map<string, CourseModule>) {
     for (const [moduleSlug, questions] of Object.entries(
       QUIZ_QUESTIONS_BY_MODULE,
     )) {

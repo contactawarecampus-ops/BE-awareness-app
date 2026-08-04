@@ -72,7 +72,9 @@ describe('StudentController', () => {
   });
 
   it('delegates dashboard to StudentService', async () => {
-    student.getDashboard.mockResolvedValue({ progress: { overallPercent: 38 } });
+    student.getDashboard.mockResolvedValue({
+      progress: { overallPercent: 38 },
+    });
     await expect(
       controller.dashboard({
         id: FIXTURE_IDS.student,

@@ -1,8 +1,5 @@
 import { buildStudentInitials } from '../common/utils/name.utils';
-import {
-  computeOverallPercent,
-  isAssessmentUnlocked,
-} from './dashboard.utils';
+import { computeOverallPercent, isAssessmentUnlocked } from './dashboard.utils';
 
 describe('dashboard.utils', () => {
   describe('computeOverallPercent', () => {
@@ -36,9 +33,9 @@ describe('dashboard.utils', () => {
 
   describe('isAssessmentUnlocked', () => {
     it('requires every module complete', () => {
-      expect(
-        isAssessmentUnlocked(['complete', 'in_progress', 'locked']),
-      ).toBe(false);
+      expect(isAssessmentUnlocked(['complete', 'in_progress', 'locked'])).toBe(
+        false,
+      );
       expect(isAssessmentUnlocked(['complete', 'complete'])).toBe(true);
       expect(isAssessmentUnlocked([])).toBe(false);
     });

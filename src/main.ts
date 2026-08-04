@@ -34,4 +34,4 @@ async function bootstrap() {
   await app.listen(port);
   console.log(`AwareCampus API listening on http://localhost:${port}/api`);
 }
-bootstrap();
+void bootstrap();

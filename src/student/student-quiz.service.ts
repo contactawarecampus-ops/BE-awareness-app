@@ -79,11 +79,7 @@ export class StudentQuizService {
    * Grades answers server-side, stores only aggregate score (privacy),
    * marks the module complete, and unlocks the next module’s first lesson.
    */
-  async submitQuiz(
-    studentId: string,
-    moduleSlug: string,
-    dto: SubmitQuizDto,
-  ) {
+  async submitQuiz(studentId: string, moduleSlug: string, dto: SubmitQuizDto) {
     const slug = this.assertSlug(moduleSlug);
 
     return this.dataSource.transaction(async (manager) => {
@@ -178,8 +174,7 @@ export class StudentQuizService {
           throw new BadRequestException('Invalid option for a question');
         }
 
-        const isCorrect =
-          selected === question.correctOptionId.toLowerCase();
+        const isCorrect = selected === question.correctOptionId.toLowerCase();
         if (isCorrect) {
           correctCount += 1;
         }

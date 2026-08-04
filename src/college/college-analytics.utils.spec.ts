@@ -67,11 +67,7 @@ describe('college-analytics.utils', () => {
         { name: 'Empty', enrolled: 0, completed: 0 },
       ]);
 
-      expect(rows.map((r) => r.name)).toEqual([
-        'B.Sc Nursing',
-        'B.Com',
-        'B.E',
-      ]);
+      expect(rows.map((r) => r.name)).toEqual(['B.Sc Nursing', 'B.Com', 'B.E']);
       expect(rows[0]).toEqual(
         expect.objectContaining({ pct: 90, warn: false }),
       );

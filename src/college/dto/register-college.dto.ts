@@ -6,35 +6,31 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
+import {
+  trimCollapseWhitespace,
+  trimLowerEmail,
+} from '../../common/dto/transforms';
 
 export class RegisterCollegeDto {
-  @Transform(({ value }) =>
-    typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : value,
-  )
+  @Transform(trimCollapseWhitespace)
   @IsString()
   @MinLength(2)
   @MaxLength(120)
   contactName: string;
 
-  @Transform(({ value }) =>
-    typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : value,
-  )
+  @Transform(trimCollapseWhitespace)
   @IsString()
   @MinLength(2)
   @MaxLength(160)
   collegeName: string;
 
-  @Transform(({ value }) =>
-    typeof value === 'string' ? value.trim().toLowerCase() : value,
-  )
+  @Transform(trimLowerEmail)
   @IsEmail()
   @MaxLength(254)
   workEmail: string;
 
   /** College landline / mobile for ops follow-up */
-  @Transform(({ value }) =>
-    typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : value,
-  )
+  @Transform(trimCollapseWhitespace)
   @IsString()
   @MinLength(8)
   @MaxLength(24)
@@ -43,9 +39,7 @@ export class RegisterCollegeDto {
   })
   contactPhone: string;
 
-  @Transform(({ value }) =>
-    typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : value,
-  )
+  @Transform(trimCollapseWhitespace)
   @IsString()
   @MinLength(10)
   @MaxLength(2000)

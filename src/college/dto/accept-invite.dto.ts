@@ -1,9 +1,4 @@
-import {
-  Equals,
-  IsString,
-  MaxLength,
-  MinLength,
-} from 'class-validator';
+import { Equals, IsString, MaxLength, MinLength } from 'class-validator';
 
 export class AcceptInviteDto {
   @IsString()

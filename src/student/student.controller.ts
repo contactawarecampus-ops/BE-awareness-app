@@ -37,10 +37,7 @@ export class StudentController {
   }
 
   @Patch('profile')
-  updateProfile(
-    @CurrentUser() user: AuthUser,
-    @Body() dto: UpdateProfileDto,
-  ) {
+  updateProfile(@CurrentUser() user: AuthUser, @Body() dto: UpdateProfileDto) {
     return this.student.updateProfile(user.id, dto);
   }
 

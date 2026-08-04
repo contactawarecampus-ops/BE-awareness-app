@@ -56,7 +56,7 @@ export function buildStudent(overrides: Partial<Student> = {}): Student {
     createdAt: new Date('2026-01-01'),
     updatedAt: new Date('2026-01-01'),
     ...overrides,
-  } as Student;
+  };
 }
 
 export function buildCourse(overrides: Partial<Course> = {}): Course {
@@ -75,11 +75,12 @@ export function buildCourse(overrides: Partial<Course> = {}): Course {
     createdAt: new Date('2026-01-01'),
     updatedAt: new Date('2026-01-01'),
     ...overrides,
-  } as Course;
+  };
 }
 
 export function buildLesson(
-  overrides: Partial<Lesson> & Pick<Lesson, 'id' | 'slug' | 'title' | 'sortOrder' | 'moduleId'>,
+  overrides: Partial<Lesson> &
+    Pick<Lesson, 'id' | 'slug' | 'title' | 'sortOrder' | 'moduleId'>,
 ): Lesson {
   return {
     kind: 'read',
@@ -91,7 +92,7 @@ export function buildLesson(
     createdAt: new Date('2026-01-01'),
     updatedAt: new Date('2026-01-01'),
     ...overrides,
-  } as Lesson;
+  };
 }
 
 export function buildModule(
@@ -107,7 +108,7 @@ export function buildModule(
     createdAt: new Date('2026-01-01'),
     updatedAt: new Date('2026-01-01'),
     ...overrides,
-  } as CourseModule;
+  };
 }
 
 export function buildEnrollment(
@@ -124,7 +125,7 @@ export function buildEnrollment(
     createdAt: new Date('2026-01-01'),
     updatedAt: new Date('2026-01-01'),
     ...overrides,
-  } as Enrollment;
+  };
 }
 
 export function buildLessonProgress(
@@ -142,7 +143,7 @@ export function buildLessonProgress(
     createdAt: new Date('2026-01-01'),
     updatedAt: new Date('2026-01-01'),
     ...overrides,
-  } as LessonProgress;
+  };
 }
 
 export function buildModuleProgress(
@@ -159,7 +160,7 @@ export function buildModuleProgress(
     createdAt: new Date('2026-01-01'),
     updatedAt: new Date('2026-01-01'),
     ...overrides,
-  } as ModuleProgress;
+  };
 }
 
 /** Two-module course matching dashboard resume / progress scenarios. */
@@ -169,7 +170,7 @@ export function buildDashboardGraph() {
     buildLesson({
       id: FIXTURE_IDS.lessonM1L1,
       slug: 'm1-l1',
-      title: 'How HIV is and isn\'t transmitted',
+      title: "How HIV is and isn't transmitted",
       sortOrder: 1,
       moduleId: FIXTURE_IDS.module1,
       minutes: 3,

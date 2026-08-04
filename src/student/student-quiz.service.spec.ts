@@ -48,7 +48,7 @@ describe('StudentQuizService', () => {
       correctOptionId: 'c',
       notQuite: 'Try again',
       moduleId: module.id,
-      module: module as CourseModule,
+      module: module,
       createdAt: new Date(),
       updatedAt: new Date(),
     },
@@ -64,7 +64,7 @@ describe('StudentQuizService', () => {
       correctOptionId: 'b',
       notQuite: 'Nope',
       moduleId: module.id,
-      module: module as CourseModule,
+      module: module,
       createdAt: new Date(),
       updatedAt: new Date(),
     },
@@ -101,7 +101,13 @@ describe('StudentQuizService', () => {
       lessons.find.mockResolvedValue([{ id: 'l1' }, { id: 'l2' }]);
       lessonProgress.count.mockResolvedValue(2);
       questions.find.mockResolvedValue(
-        bank.map(({ correctOptionId: _c, notQuite: _n, ...rest }) => rest),
+        bank.map(
+          ({
+            correctOptionId: _correctOptionId,
+            notQuite: _notQuite,
+            ...rest
+          }) => rest,
+        ),
       );
       moduleProgress.findOne.mockResolvedValue({ quizScore: null });
 
@@ -237,9 +243,7 @@ describe('StudentQuizService', () => {
       expect(result.results[0].correct).toBe(true);
       expect(result.results[1].correct).toBe(false);
       expect(result.results[1].notQuite).toBe('Nope');
-      expect(result.nextModule).toEqual(
-        expect.objectContaining({ id: 'm3' }),
-      );
+      expect(result.nextModule).toEqual(expect.objectContaining({ id: 'm3' }));
       expect(moduleProgressRepo.save).toHaveBeenCalledWith(
         expect.objectContaining({
           status: 'complete',

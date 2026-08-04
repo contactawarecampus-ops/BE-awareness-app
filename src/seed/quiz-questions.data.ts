@@ -44,7 +44,11 @@ export const QUIZ_QUESTIONS_BY_MODULE: Record<string, SeedQuizQuestion[]> = {
       prompt: 'What does U=U mean for someone on effective HIV treatment?',
       options: [
         { id: 'a', label: 'They can never date anyone' },
-        { id: 'b', label: 'Undetectable viral load means HIV is not sexually transmitted' },
+        {
+          id: 'b',
+          label:
+            'Undetectable viral load means HIV is not sexually transmitted',
+        },
         { id: 'c', label: 'Treatment is optional once you feel well' },
         { id: 'd', label: 'HIV has been cured completely' },
       ],
@@ -77,14 +81,16 @@ export const QUIZ_QUESTIONS_BY_MODULE: Record<string, SeedQuizQuestion[]> = {
         { id: 'd', label: 'Checking social media advice' },
       ],
       correctOptionId: 'c',
-      notQuite: 'Only a test can confirm HIV status. Symptoms alone are not reliable.',
+      notQuite:
+        'Only a test can confirm HIV status. Symptoms alone are not reliable.',
     },
   ],
   m2: [
     {
       slug: 'm2-q1',
       sortOrder: 1,
-      prompt: 'Which of these is the only reliable way to know if you have an STI?',
+      prompt:
+        'Which of these is the only reliable way to know if you have an STI?',
       options: [
         { id: 'a', label: 'Checking for visible symptoms' },
         { id: 'b', label: 'Asking your partner if they feel unwell' },
@@ -115,7 +121,10 @@ export const QUIZ_QUESTIONS_BY_MODULE: Record<string, SeedQuizQuestion[]> = {
       prompt: 'Which prevention approach is most realistic?',
       options: [
         { id: 'a', label: 'Relying on one perfect method alone' },
-        { id: 'b', label: 'Layered prevention (condoms, testing, communication)' },
+        {
+          id: 'b',
+          label: 'Layered prevention (condoms, testing, communication)',
+        },
         { id: 'c', label: 'Ignoring the topic until marriage' },
         { id: 'd', label: 'Trusting appearance alone' },
       ],
@@ -140,10 +149,15 @@ export const QUIZ_QUESTIONS_BY_MODULE: Record<string, SeedQuizQuestion[]> = {
     {
       slug: 'm2-q5',
       sortOrder: 5,
-      prompt: 'A friend says they would “definitely know” if they had an STI. What is most helpful?',
+      prompt:
+        'A friend says they would “definitely know” if they had an STI. What is most helpful?',
       options: [
         { id: 'a', label: 'Agree — symptoms always appear quickly' },
-        { id: 'b', label: 'Explain many infections show no signs and a test is the way to know' },
+        {
+          id: 'b',
+          label:
+            'Explain many infections show no signs and a test is the way to know',
+        },
         { id: 'c', label: 'Shame them for asking' },
         { id: 'd', label: 'Tell them to wait a year and see' },
       ],
@@ -198,10 +212,14 @@ export const QUIZ_QUESTIONS_BY_MODULE: Record<string, SeedQuizQuestion[]> = {
     {
       slug: 'm3-q4',
       sortOrder: 4,
-      prompt: 'If a friend needs support after a difficult experience, you should:',
+      prompt:
+        'If a friend needs support after a difficult experience, you should:',
       options: [
         { id: 'a', label: 'Gossip so others can “help”' },
-        { id: 'b', label: 'Listen without judgement and point to real support' },
+        {
+          id: 'b',
+          label: 'Listen without judgement and point to real support',
+        },
         { id: 'c', label: 'Blame them for what happened' },
         { id: 'd', label: 'Ignore them until they forget' },
       ],
@@ -244,7 +262,11 @@ export const QUIZ_QUESTIONS_BY_MODULE: Record<string, SeedQuizQuestion[]> = {
       sortOrder: 2,
       prompt: 'If a friend confides a private health concern, you should:',
       options: [
-        { id: 'a', label: 'Keep their confidence unless there is serious immediate danger' },
+        {
+          id: 'a',
+          label:
+            'Keep their confidence unless there is serious immediate danger',
+        },
         { id: 'b', label: 'Tell the hostel group for “awareness”' },
         { id: 'c', label: 'Post anonymously online' },
         { id: 'd', label: 'Joke about it later' },
@@ -264,13 +286,13 @@ export const QUIZ_QUESTIONS_BY_MODULE: Record<string, SeedQuizQuestion[]> = {
         { id: 'd', label: 'Ignoring the person' },
       ],
       correctOptionId: 'b',
-      notQuite:
-        'Curiosity and facts open doors; judgement closes them.',
+      notQuite: 'Curiosity and facts open doors; judgement closes them.',
     },
     {
       slug: 'm4-q4',
       sortOrder: 4,
-      prompt: 'Where can someone find confidential HIV testing support in India?',
+      prompt:
+        'Where can someone find confidential HIV testing support in India?',
       options: [
         { id: 'a', label: 'ICTC centres and the NACO helpline 1097' },
         { id: 'b', label: 'Random social media DMs' },

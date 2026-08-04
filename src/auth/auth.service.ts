@@ -36,10 +36,7 @@ import { RegisterDto } from './dto/register.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { MailService } from './mail.service';
 import { toPublicStudent } from './mappers/public-student.mapper';
-import {
-  isStrongPassword,
-  splitFullName,
-} from './utils/password.utils';
+import { isStrongPassword, splitFullName } from './utils/password.utils';
 
 const BCRYPT_ROUNDS = 10;
 const RESET_TOKEN_BYTES = 32;
@@ -92,7 +89,7 @@ export class AuthService {
    * College membership comes only from staff CSV invites (bound by collegeId).
    * Kept for API compatibility — always unrecognised so clients don't auto-map.
    */
-  async resolveCollegeByEmail(_email: string) {
+  resolveCollegeByEmail(_email: string) {
     return { recognised: false as const, independentAllowed: true as const };
   }
 

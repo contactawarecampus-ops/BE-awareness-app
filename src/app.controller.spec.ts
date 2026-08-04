@@ -13,7 +13,7 @@ describe('AppController', () => {
           provide: AppService,
           useValue: {
             getHello: () => ({ message: 'AwareCampus API is running' }),
-            getHealth: async () => ({
+            getHealth: () => ({
               status: 'ok',
               service: 'awarecampus-api',
               database: 'up',

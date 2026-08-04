@@ -41,12 +41,18 @@ describe('College invite upload jobs API (e2e)', () => {
           },
         },
         { provide: CollegeInvitesService, useValue: invites },
-        { provide: CollegeStudentsService, useValue: { listStudents: jest.fn() } },
+        {
+          provide: CollegeStudentsService,
+          useValue: { listStudents: jest.fn() },
+        },
         {
           provide: CollegeAnalyticsService,
           useValue: { getAnalytics: jest.fn() },
         },
-        { provide: CollegeDashboardService, useValue: { getDashboard: jest.fn() } },
+        {
+          provide: CollegeDashboardService,
+          useValue: { getDashboard: jest.fn() },
+        },
         {
           provide: CollegeReportsService,
           useValue: {
