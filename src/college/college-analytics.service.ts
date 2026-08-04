@@ -29,7 +29,7 @@ export type CollegeOutcomeSummary = {
 };
 
 export type CollegeOutcomeSnapshot = {
-  course: { id: string; slug: string; title: string };
+  course: { id: string; slug: string; title: string; estimatedMinutes: number | null };
   summary: CollegeOutcomeSummary;
   funnel: AnalyticsFunnelStep[];
   byDepartment: AnalyticsDepartmentRow[];
@@ -207,6 +207,7 @@ export class CollegeAnalyticsService {
         id: course.id,
         slug: course.slug,
         title: course.title,
+        estimatedMinutes: course.estimatedMinutes ?? null,
       },
       summary: {
         enrolled: enrolledCount,

@@ -39,7 +39,7 @@ export const SEED_COURSES: SeedCourse[] = [
     title: 'HIV & Sexual Health Awareness',
     status: 'available',
     plannedLessonCount: 16,
-    estimatedMinutes: 55,
+    estimatedMinutes: 45,
     sortOrder: 1,
     passThresholdPercent: 80,
     certificateOnPass: true,

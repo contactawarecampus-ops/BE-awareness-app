@@ -31,13 +31,13 @@ export const EMAIL_BRAND = {
     /** Muted copy inside navy blocks */
     onNavyMuted: '#8FA6BE',
   },
-  /** Path on the public frontend origin */
-  logoPath: '/awarecampus-logo.png',
+  /** Path on the public frontend origin — email templates only */
+  logoPath: '/awarecampus-email-logo.jpg',
   /**
    * Public HTTPS logo for email clients (they cannot load localhost).
    * Override with EMAIL_LOGO_URL when needed.
    */
-  publicLogoUrl: 'https://www.awarecampus.com/awarecampus-logo.png',
+  publicLogoUrl: 'https://www.awarecampus.com/awarecampus-email-logo.jpg',
 } as const;
 
 /**

@@ -5,6 +5,7 @@ import { createMockCache } from '../common/testing/mock-cache';
 import { createMockRepository } from '../common/testing/mock-repository';
 import { College } from '../entities/college.entity';
 import { Course } from '../entities/course.entity';
+import { StudentInvitation } from '../entities/student-invitation.entity';
 import { HIV_COURSE_SLUG } from '../seed/seed-courses.data';
 import { CollegeAnalyticsService } from './college-analytics.service';
 import { CollegeCacheService } from './college-cache.service';
@@ -14,6 +15,7 @@ describe('CollegeReportsService', () => {
   let service: CollegeReportsService;
   const courses = createMockRepository<Course>();
   const colleges = createMockRepository<College>();
+  const invitations = createMockRepository<StudentInvitation>();
   const analytics = {
     getOutcomeSnapshot: jest.fn(),
   };
@@ -25,6 +27,7 @@ describe('CollegeReportsService', () => {
   beforeEach(async () => {
     jest.clearAllMocks();
     mockCache.store.clear();
+    invitations.count.mockResolvedValue(42);
     const cacheService = new CollegeCacheService(
       mockCache as never,
       config as never,
@@ -36,6 +39,10 @@ describe('CollegeReportsService', () => {
         { provide: CollegeCacheService, useValue: cacheService },
         { provide: getRepositoryToken(Course), useValue: courses },
         { provide: getRepositoryToken(College), useValue: colleges },
+        {
+          provide: getRepositoryToken(StudentInvitation),
+          useValue: invitations,
+        },
       ],
     }).compile();
 
@@ -98,6 +105,7 @@ describe('CollegeReportsService', () => {
         id: 'c1',
         slug: HIV_COURSE_SLUG,
         title: 'HIV & Sexual Health Awareness',
+        estimatedMinutes: null,
       },
       summary: {
         enrolled: 10,
@@ -119,10 +127,50 @@ describe('CollegeReportsService', () => {
     );
     expect(result.summary.enrolled).toBe(10);
     expect(result.college.name).toBe('Demo College');
+    expect(result.invited).toBe(42);
+    expect(result.reportMetrics.certificatesIssued).toBe(3);
+    expect(result.meta.academicYear).toBeTruthy();
+    expect(result.meta.programme).toBe('Student Health & Wellbeing');
+    expect(result.reportMetrics.avgLearningHours).toBeNull();
     expect(analytics.getOutcomeSnapshot).toHaveBeenCalledWith(
       'college-1',
       HIV_COURSE_SLUG,
     );
+  });
+
+  it('derives estimated learning hours from course design minutes', async () => {
+    courses.findOne.mockResolvedValue({
+      id: 'c1',
+      slug: HIV_COURSE_SLUG,
+      title: 'HIV & Sexual Health Awareness',
+      status: 'available',
+    });
+    analytics.getOutcomeSnapshot.mockResolvedValue({
+      course: {
+        id: 'c1',
+        slug: HIV_COURSE_SLUG,
+        title: 'HIV & Sexual Health Awareness',
+        estimatedMinutes: 45,
+      },
+      summary: {
+        enrolled: 10,
+        startedCount: 8,
+        startedPct: 80,
+        completedCount: 5,
+        completedPct: 50,
+        passedCount: 3,
+        passedPct: 30,
+      },
+      funnel: [{ label: 'Enrolled', value: 10, warn: false }],
+      byDepartment: [],
+      filters: { courses: [] },
+    });
+
+    const result = await service.getProgrammeReport(
+      'college-1',
+      HIV_COURSE_SLUG,
+    );
+    expect(result.reportMetrics.avgLearningHours).toBe(0.8);
   });
 
   it('rejects report for coming_soon programmes', async () => {

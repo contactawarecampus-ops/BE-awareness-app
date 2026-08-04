@@ -62,13 +62,10 @@ export function renderBrandedEmail(
       <td align="center" style="padding:32px 16px;background-color:${colors.panel};">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;background-color:${colors.white};border-radius:4px;border:1px solid ${colors.hairline};overflow:hidden;">
           <tr>
-            <td style="padding:24px 32px 18px;background-color:${colors.panel};border-bottom:1px solid ${colors.hairline};">
+            <td style="padding:20px 28px 16px;background-color:${colors.white};border-bottom:1px solid ${colors.hairline};">
               <a href="${escapeAttr(homeUrl)}" style="text-decoration:none;">
-                <img src="${escapeAttr(logoUrl)}" alt="${escapeHtml(name)}" width="200" height="48" style="display:block;width:200px;height:auto;border:0;outline:none;" />
+                <img src="${escapeAttr(logoUrl)}" alt="${escapeHtml(name)} — ${escapeHtml(tagline)}" width="240" height="80" style="display:block;width:240px;max-width:100%;height:auto;border:0;outline:none;" />
               </a>
-              <p style="margin:10px 0 0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;font-size:11px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:${colors.red};">
-                ${escapeHtml(tagline)}
-              </p>
             </td>
           </tr>
           <tr>

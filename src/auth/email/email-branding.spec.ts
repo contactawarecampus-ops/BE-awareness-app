@@ -51,7 +51,7 @@ describe('email branding', () => {
     expect(html).toContain(EMAIL_BRAND.colors.panel);
     expect(html).toContain(EMAIL_BRAND.colors.hairline);
     expect(html).toContain(EMAIL_BRAND.colors.onNavy);
-    expect(html).toContain('https://app.example.com/awarecampus-logo.png');
+    expect(html).toContain('https://app.example.com/awarecampus-email-logo.jpg');
     expect(html).toContain('Aware today, safer tomorrow');
     expect(html).toContain('Continue');
     expect(html).toContain('https://app.example.com/go');

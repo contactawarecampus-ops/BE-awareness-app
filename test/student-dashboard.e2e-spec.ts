@@ -29,7 +29,7 @@ describe('Student dashboard milestone API (e2e)', () => {
     course: {
       id: FIXTURE_IDS.course,
       title: 'HIV & Sexual Health Awareness',
-      estimatedMinutes: 50,
+      estimatedMinutes: 45,
       passThresholdPercent: 70,
       certificateOnPass: true,
     },
@@ -59,7 +59,7 @@ describe('Student dashboard milestone API (e2e)', () => {
     catalogue: {
       modules: 4,
       lessons: 16,
-      estimatedMinutes: 50,
+      estimatedMinutes: 45,
       certificateOnPass: true,
     },
   };
@@ -144,7 +144,7 @@ describe('Student dashboard milestone API (e2e)', () => {
             title: 'HIV & Sexual Health Awareness',
             status: 'available',
             lessonCount: 16,
-            estimatedMinutes: 50,
+            estimatedMinutes: 45,
             action: 'start_program',
             enrolled: true,
             isDefault: true,
