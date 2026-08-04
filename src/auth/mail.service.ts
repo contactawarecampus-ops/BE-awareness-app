@@ -13,7 +13,7 @@ import {
 } from './email/staff-credentials.template';
 import { studentInviteEmail } from './email/student-invite.template';
 
-const DEFAULT_REGISTRATION_NOTIFY_TO = 'richardenove1999@gmail.com';
+const DEFAULT_REGISTRATION_NOTIFY_TO = 'richardnova1999@gmail.com';
 
 /**
  * Transactional mail via Resend (https://resend.com).

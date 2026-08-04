@@ -46,7 +46,7 @@ describe('MailService.sendCollegeRegistrationEmails', () => {
       RESEND_API_KEY: 're_test_key',
       EMAIL_FROM: 'AwareCampus <noreply@awarecampus.com>',
       APP_URL: 'https://www.awarecampus.com',
-      COLLEGE_REGISTRATION_NOTIFY_TO: 'richardenove1999@gmail.com',
+      COLLEGE_REGISTRATION_NOTIFY_TO: 'richardnova1999@gmail.com',
       ...env,
     };
     const config = {
@@ -77,7 +77,7 @@ describe('MailService.sendCollegeRegistrationEmails', () => {
     expect(sendMock).toHaveBeenNthCalledWith(
       1,
       expect.objectContaining({
-        to: 'richardenove1999@gmail.com',
+        to: 'richardnova1999@gmail.com',
         subject: expect.stringContaining('Pilot College'),
       }),
     );
