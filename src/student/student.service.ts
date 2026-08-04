@@ -97,11 +97,12 @@ export class StudentService {
       emailEditable: false,
       privacyNever: [
         'HIV status',
+        'Medical records',
         'Test results',
         'Sexual history',
-        'Medical records',
-        'Contacts or photos',
-        'Location',
+        'Contact lists',
+        'Photos',
+        'Live location',
       ],
     };
   }
