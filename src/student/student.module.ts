@@ -14,8 +14,10 @@ import {
   Lesson,
   LessonProgress,
   ModuleProgress,
+  PasswordResetToken,
   ResourceLink,
   Student,
+  StudentInvitation,
 } from '../entities';
 import { StudentAssessmentService } from './student-assessment.service';
 import { StudentController } from './student.controller';
@@ -41,6 +43,8 @@ import { StudentService } from './student.service';
       ResourceLink,
       FaqEntry,
       AnonymousQuestion,
+      PasswordResetToken,
+      StudentInvitation,
     ]),
   ],
   controllers: [StudentController],

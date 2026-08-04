@@ -10,7 +10,9 @@ import { Enrollment } from '../entities/enrollment.entity';
 import { Lesson } from '../entities/lesson.entity';
 import { LessonProgress } from '../entities/lesson-progress.entity';
 import { ModuleProgress } from '../entities/module-progress.entity';
+import { PasswordResetToken } from '../entities/password-reset-token.entity';
 import { Student } from '../entities/student.entity';
+import { StudentInvitation } from '../entities/student-invitation.entity';
 import {
   buildCourse,
   buildDashboardGraph,
@@ -29,6 +31,8 @@ describe('StudentService (milestone 1 dashboard)', () => {
   const moduleProgress = createMockRepository<ModuleProgress>();
   const assessmentAttempts = createMockRepository<AssessmentAttempt>();
   const certificates = createMockRepository<Certificate>();
+  const resetTokens = createMockRepository<PasswordResetToken>();
+  const invitations = createMockRepository<StudentInvitation>();
 
   beforeEach(async () => {
     jest.clearAllMocks();
@@ -58,6 +62,14 @@ describe('StudentService (milestone 1 dashboard)', () => {
         {
           provide: getRepositoryToken(Certificate),
           useValue: certificates,
+        },
+        {
+          provide: getRepositoryToken(PasswordResetToken),
+          useValue: resetTokens,
+        },
+        {
+          provide: getRepositoryToken(StudentInvitation),
+          useValue: invitations,
         },
       ],
     }).compile();

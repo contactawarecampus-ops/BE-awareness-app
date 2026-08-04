@@ -10,7 +10,9 @@ import { Enrollment } from '../entities/enrollment.entity';
 import { Lesson } from '../entities/lesson.entity';
 import { LessonProgress } from '../entities/lesson-progress.entity';
 import { ModuleProgress } from '../entities/module-progress.entity';
+import { PasswordResetToken } from '../entities/password-reset-token.entity';
 import { Student } from '../entities/student.entity';
+import { StudentInvitation } from '../entities/student-invitation.entity';
 import { HIV_COURSE_SLUG } from '../seed/seed-courses.data';
 import { bootstrapInitialProgress } from './bootstrap-initial-progress';
 import {
@@ -43,6 +45,10 @@ export class StudentService {
     private readonly assessmentAttempts: Repository<AssessmentAttempt>,
     @InjectRepository(Certificate)
     private readonly certificates: Repository<Certificate>,
+    @InjectRepository(PasswordResetToken)
+    private readonly resetTokens: Repository<PasswordResetToken>,
+    @InjectRepository(StudentInvitation)
+    private readonly invitations: Repository<StudentInvitation>,
   ) {}
 
   /**
@@ -395,6 +401,127 @@ export class StudentService {
         estimatedMinutes: course.estimatedMinutes,
         certificateOnPass: course.certificateOnPass,
       },
+    };
+  }
+
+  /**
+   * GDPR-style portable export of everything we store for this student.
+   * Never includes password hashes or raw assessment answers (answers are not stored).
+   */
+  async exportData(studentId: string) {
+    const student = await this.students.findOne({
+      where: { id: studentId },
+      relations: ['college'],
+    });
+    if (!student) {
+      throw new NotFoundException('Student not found');
+    }
+
+    const [enrollments, lessonRows, moduleRows, attempts, certificates] =
+      await Promise.all([
+        this.enrollments.find({
+          where: { studentId },
+          relations: ['course'],
+          order: { enrolledAt: 'ASC' },
+        }),
+        this.lessonProgress.find({
+          where: { studentId },
+          relations: ['lesson'],
+          order: { updatedAt: 'ASC' },
+        }),
+        this.moduleProgress.find({
+          where: { studentId },
+          relations: ['module'],
+          order: { updatedAt: 'ASC' },
+        }),
+        this.assessmentAttempts.find({
+          where: { studentId },
+          relations: ['course'],
+          order: { updatedAt: 'ASC' },
+        }),
+        this.certificates.find({
+          where: { studentId },
+          relations: ['course'],
+          order: { issuedAt: 'ASC' },
+        }),
+      ]);
+
+    const exportedAt = new Date().toISOString();
+
+    return {
+      exportedAt,
+      format: 'awarecampus.student.v1' as const,
+      notice:
+        'This file contains account, progress, and certificate records. AwareCampus does not store health status, test results, or individual quiz answers.',
+      profile: {
+        ...toPublicStudent(student),
+        privacyPolicyAcceptedAt:
+          student.privacyPolicyAcceptedAt?.toISOString() ?? null,
+        privacyContractAcceptedAt:
+          student.privacyContractAcceptedAt?.toISOString() ?? null,
+        onboardingCompletedAt:
+          student.onboardingCompletedAt?.toISOString() ?? null,
+        createdAt: student.createdAt.toISOString(),
+        updatedAt: student.updatedAt.toISOString(),
+      },
+      enrollments: enrollments.map((row) => ({
+        courseSlug: row.course?.slug ?? null,
+        courseTitle: row.course?.title ?? null,
+        enrolledAt: row.enrolledAt.toISOString(),
+      })),
+      lessonProgress: lessonRows.map((row) => ({
+        lessonSlug: row.lesson?.slug ?? null,
+        lessonTitle: row.lesson?.title ?? null,
+        status: row.status,
+        completedAt: row.completedAt?.toISOString() ?? null,
+        updatedAt: row.updatedAt.toISOString(),
+      })),
+      moduleProgress: moduleRows.map((row) => ({
+        moduleNumber: row.module?.number ?? null,
+        moduleTitle: row.module?.title ?? null,
+        status: row.status,
+        updatedAt: row.updatedAt.toISOString(),
+      })),
+      assessmentAttempts: attempts.map((row) => ({
+        courseSlug: row.course?.slug ?? null,
+        courseTitle: row.course?.title ?? null,
+        correctCount: row.correctCount,
+        total: row.total,
+        percent: row.percent,
+        passed: row.passed,
+        updatedAt: row.updatedAt.toISOString(),
+      })),
+      certificates: certificates.map((row) => ({
+        code: row.code,
+        courseSlug: row.course?.slug ?? null,
+        courseTitle: row.course?.title ?? null,
+        scorePercent: row.scorePercent,
+        modulesCompleted: row.modulesCompleted,
+        modulesTotal: row.modulesTotal,
+        issuedAt: row.issuedAt.toISOString(),
+      })),
+    };
+  }
+
+  /** Permanently delete the student and cascaded progress / cert / token rows. */
+  async deleteAccount(studentId: string) {
+    const student = await this.students.findOne({ where: { id: studentId } });
+    if (!student) {
+      throw new NotFoundException('Student not found');
+    }
+
+    await this.invitations.update(
+      { linkedStudentId: studentId },
+      { linkedStudentId: null },
+    );
+    await this.resetTokens.delete({ studentId });
+    // Progress / enrollments / attempts / certificates cascade via FK onDelete.
+    await this.students.delete({ id: studentId });
+
+    return {
+      deleted: true as const,
+      message:
+        'Your account and associated learning data have been permanently deleted.',
     };
   }
 }

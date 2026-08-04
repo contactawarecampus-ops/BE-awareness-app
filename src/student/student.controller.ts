@@ -14,6 +14,7 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 import type { AuthUser } from '../common/decorators/current-user.decorator';
 import { SubmitAskDto } from './dto/submit-ask.dto';
 import { SubmitAssessmentDto } from './dto/submit-assessment.dto';
+import { DeleteAccountDto } from './dto/delete-account.dto';
 import { UpdatePreferencesDto } from './dto/update-preferences.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { StudentAssessmentService } from './student-assessment.service';
@@ -39,6 +40,19 @@ export class StudentController {
   @Patch('profile')
   updateProfile(@CurrentUser() user: AuthUser, @Body() dto: UpdateProfileDto) {
     return this.student.updateProfile(user.id, dto);
+  }
+
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Get('data-export')
+  exportData(@CurrentUser() user: AuthUser) {
+    return this.student.exportData(user.id);
+  }
+
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @HttpCode(200)
+  @Post('account/delete')
+  deleteAccount(@CurrentUser() user: AuthUser, @Body() _dto: DeleteAccountDto) {
+    return this.student.deleteAccount(user.id);
   }
 
   @Get('courses')
