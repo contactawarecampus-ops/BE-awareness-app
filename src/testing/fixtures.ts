@@ -66,7 +66,7 @@ export function buildCourse(overrides: Partial<Course> = {}): Course {
     title: 'HIV & Sexual Health Awareness',
     status: 'available',
     plannedLessonCount: 16,
-    estimatedMinutes: 55,
+    estimatedMinutes: 45,
     passThresholdPercent: 80,
     certificateOnPass: true,
     sortOrder: 1,

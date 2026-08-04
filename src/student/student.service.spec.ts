@@ -101,7 +101,7 @@ describe('StudentService (milestone 1 dashboard)', () => {
           status: 'available',
           action: 'start_program',
           lessonCount: 16,
-          estimatedMinutes: 55,
+          estimatedMinutes: 45,
           enrolled: true,
           isDefault: true,
         }),
@@ -158,7 +158,7 @@ describe('StudentService (milestone 1 dashboard)', () => {
     expect(dashboard.catalogue).toEqual({
       modules: 2,
       lessons: 3,
-      estimatedMinutes: 55,
+      estimatedMinutes: 45,
       certificateOnPass: true,
     });
   });

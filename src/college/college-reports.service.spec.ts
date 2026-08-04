@@ -150,7 +150,7 @@ describe('CollegeReportsService', () => {
         id: 'c1',
         slug: HIV_COURSE_SLUG,
         title: 'HIV & Sexual Health Awareness',
-        estimatedMinutes: 55,
+        estimatedMinutes: 45,
       },
       summary: {
         enrolled: 10,
@@ -170,7 +170,7 @@ describe('CollegeReportsService', () => {
       'college-1',
       HIV_COURSE_SLUG,
     );
-    expect(result.reportMetrics.avgLearningHours).toBe(0.9);
+    expect(result.reportMetrics.avgLearningHours).toBe(0.8);
   });
 
   it('rejects report for coming_soon programmes', async () => {
