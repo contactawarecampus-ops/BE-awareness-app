@@ -29,6 +29,7 @@ describe('CollegeAuthService', () => {
   const mail = {
     sendStaffSetPassword: jest.fn(),
     sendStaffPasswordReset: jest.fn(),
+    sendCollegeRegistrationEmails: jest.fn(),
   };
   const jwt = { signAsync: jest.fn(async () => 'token') };
 
@@ -80,6 +81,32 @@ describe('CollegeAuthService', () => {
         collegeId: 'college-1',
       }),
     );
+    expect(mail.sendCollegeRegistrationEmails).toHaveBeenCalledWith({
+      contactName: 'Dr Priya Sharma',
+      collegeName: 'Pilot College',
+      workEmail: 'dean@pilot.edu',
+      contactPhone: '+91 98765 43210',
+      message: 'We want to pilot with nursing students this term.',
+    });
+  });
+
+  it('still succeeds when registration emails fail', async () => {
+    colleges.findOne.mockResolvedValue(null);
+    staff.findOne.mockResolvedValue(null);
+    mail.sendCollegeRegistrationEmails.mockRejectedValueOnce(
+      new Error('Resend down'),
+    );
+
+    const result = await service.registerCollege({
+      contactName: 'Dr Priya Sharma',
+      collegeName: 'Pilot College',
+      workEmail: 'dean@pilot.edu',
+      contactPhone: '+91 98765 43210',
+      message: 'We want to pilot with nursing students this term.',
+    });
+
+    expect(result.registered).toBe(true);
+    expect(colleges.save).toHaveBeenCalled();
   });
 
   it('rejects duplicate college names', async () => {
@@ -94,5 +121,6 @@ describe('CollegeAuthService', () => {
         message: 'Enough characters here.',
       }),
     ).rejects.toBeInstanceOf(ConflictException);
+    expect(mail.sendCollegeRegistrationEmails).not.toHaveBeenCalled();
   });
 });
