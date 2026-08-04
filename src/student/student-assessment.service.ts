@@ -348,8 +348,76 @@ export class StudentAssessmentService {
       throw new NotFoundException('Certificate not found');
     }
 
+    const course = await this.courses.findOne({
+      where: { id: enrollment.courseId },
+      select: ['id', 'slug', 'title'],
+    });
+    if (!course) {
+      throw new NotFoundException('Certificate not found');
+    }
+
+    return this.getCertificateForCourse(studentId, course.slug);
+  }
+
+  /** All awareness programmes + whether this student has earned each certificate. */
+  async listCertificates(studentId: string) {
+    const courses = await this.courses.find({
+      order: { sortOrder: 'ASC' },
+      select: [
+        'id',
+        'slug',
+        'title',
+        'status',
+        'plannedLessonCount',
+        'estimatedMinutes',
+        'sortOrder',
+      ],
+    });
+
+    const certs = await this.certificates.find({
+      where: { studentId },
+    });
+    const byCourseId = new Map(certs.map((c) => [c.courseId, c]));
+
+    return {
+      courses: courses.map((course) => {
+        const cert = byCourseId.get(course.id);
+        const code = cert ? normalizeCertificateCode(cert.code) : null;
+        return {
+          slug: course.slug,
+          title: course.title,
+          status: course.status,
+          lessonCount: course.plannedLessonCount,
+          estimatedMinutes: course.estimatedMinutes,
+          certificate: code
+            ? {
+                code,
+                scorePercent: cert!.scorePercent,
+                completedOn: formatCompletedOn(cert!.issuedAt),
+                issuedAt: cert!.issuedAt.toISOString(),
+              }
+            : null,
+        };
+      }),
+    };
+  }
+
+  async getCertificateForCourse(studentId: string, courseSlug: string) {
+    const slug = courseSlug?.trim();
+    if (!slug || !SLUG_PATTERN.test(slug)) {
+      throw new NotFoundException('Certificate not found');
+    }
+
+    const course = await this.courses.findOne({
+      where: { slug },
+      select: ['id', 'slug', 'title'],
+    });
+    if (!course) {
+      throw new NotFoundException('Certificate not found');
+    }
+
     const cert = await this.certificates.findOne({
-      where: { studentId, courseId: enrollment.courseId },
+      where: { studentId, courseId: course.id },
     });
     if (!cert) {
       throw new NotFoundException('Certificate not found');
@@ -360,14 +428,6 @@ export class StudentAssessmentService {
       relations: ['college'],
     });
     if (!student) {
-      throw new NotFoundException('Certificate not found');
-    }
-
-    const course = await this.courses.findOne({
-      where: { id: enrollment.courseId },
-      select: ['slug', 'title'],
-    });
-    if (!course) {
       throw new NotFoundException('Certificate not found');
     }
 

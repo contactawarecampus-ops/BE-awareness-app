@@ -103,6 +103,21 @@ export class StudentController {
     return this.assessment.getCertificate(user.id);
   }
 
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @Get('certificates')
+  listCertificates(@CurrentUser() user: AuthUser) {
+    return this.assessment.listCertificates(user.id);
+  }
+
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @Get('certificates/:courseSlug')
+  getCertificateForCourse(
+    @CurrentUser() user: AuthUser,
+    @Param('courseSlug') courseSlug: string,
+  ) {
+    return this.assessment.getCertificateForCourse(user.id, courseSlug);
+  }
+
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
   @Get('resources')
   listResources() {
