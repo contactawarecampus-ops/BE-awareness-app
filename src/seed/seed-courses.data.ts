@@ -86,7 +86,7 @@ export const SEED_COURSES: SeedCourse[] = [
         description:
           'Prevention, testing, treatment, and how to support others with respect.',
         minutes: 16,
-        reviewState: 'pending',
+        reviewState: 'reviewed',
         lessons: [
           {
             slug: 'm2-l1',
@@ -156,7 +156,7 @@ export const SEED_COURSES: SeedCourse[] = [
         description:
           'Respectful language, supporting friends, trusted information, and course recap.',
         minutes: 12,
-        reviewState: 'pending',
+        reviewState: 'reviewed',
         lessons: [
           {
             slug: 'm4-l1',
