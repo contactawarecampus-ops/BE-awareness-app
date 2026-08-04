@@ -113,6 +113,22 @@ export class CollegeAuthService {
       `College registered (inactive): ${college.name} contact=${workEmail} phone=${contactPhone}`,
     );
 
+    try {
+      await this.mail.sendCollegeRegistrationEmails({
+        contactName,
+        collegeName,
+        workEmail,
+        contactPhone,
+        message,
+      });
+    } catch (error) {
+      // Registration must succeed even if notify/ack email fails.
+      this.logger.error(
+        `College registration saved but email notify/ack failed for ${workEmail}`,
+        error,
+      );
+    }
+
     return { message: REGISTER_MESSAGE, registered: true as const };
   }
 

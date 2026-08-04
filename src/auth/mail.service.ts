@@ -1,12 +1,19 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Resend } from 'resend';
+import {
+  collegeRegistrationAckEmail,
+  collegeRegistrationNotifyEmail,
+  type CollegeRegistrationDetails,
+} from './email/college-registration.template';
 import { passwordResetEmail } from './email/password-reset.template';
 import {
   staffPasswordResetEmail,
   staffSetPasswordEmail,
 } from './email/staff-credentials.template';
 import { studentInviteEmail } from './email/student-invite.template';
+
+const DEFAULT_REGISTRATION_NOTIFY_TO = 'richardenove1999@gmail.com';
 
 /**
  * Transactional mail via Resend (https://resend.com).
@@ -19,6 +26,7 @@ export class MailService {
   private readonly resend: Resend | null;
   private readonly from: string;
   private readonly appUrl: string;
+  private readonly registrationNotifyTo: string;
 
   constructor(private readonly config: ConfigService) {
     const apiKey = this.config.get<string>('RESEND_API_KEY')?.trim();
@@ -31,6 +39,14 @@ export class MailService {
       this.config.get<string>('FRONTEND_URL') ||
       'http://localhost:3000'
     ).replace(/\/$/, '');
+    this.registrationNotifyTo =
+      this.config.get<string>('COLLEGE_REGISTRATION_NOTIFY_TO')?.trim() ||
+      DEFAULT_REGISTRATION_NOTIFY_TO;
+  }
+
+  /** Registration notify/ack emails are production-only. */
+  private isProduction(): boolean {
+    return process.env.NODE_ENV === 'production';
   }
 
   /** When true, student invites are logged only (no Resend send). */
@@ -136,24 +152,63 @@ export class MailService {
     });
   }
 
+  /**
+   * Ops notify + college acknowledgement after public registration.
+   * Sends only when NODE_ENV=production (and RESEND_API_KEY is set).
+   */
+  async sendCollegeRegistrationEmails(
+    details: CollegeRegistrationDetails,
+  ): Promise<void> {
+    if (!this.isProduction()) {
+      this.logger.log(
+        `College registration emails skipped (non-production) → notify=${this.registrationNotifyTo} ack=${details.workEmail}`,
+      );
+      return;
+    }
+
+    const notify = collegeRegistrationNotifyEmail(this.appUrl, details);
+    await this.dispatch({
+      to: this.registrationNotifyTo,
+      subject: notify.subject,
+      text: notify.text,
+      html: notify.html,
+      stubLabel: 'College registration notify',
+    });
+
+    const ack = collegeRegistrationAckEmail(this.appUrl, details);
+    await this.dispatch({
+      to: details.workEmail,
+      subject: ack.subject,
+      text: ack.text,
+      html: ack.html,
+      stubLabel: 'College registration ack',
+    });
+  }
+
   private async dispatch(params: {
     to: string;
     subject: string;
     text: string;
     html: string;
     stubLabel: string;
-    stubToken: string;
-    stubUrl: string;
+    stubToken?: string;
+    stubUrl?: string;
     forceLogOnly?: boolean;
   }): Promise<void> {
     if (!this.resend || params.forceLogOnly) {
-      const hint = `${params.stubToken.slice(0, 8)}…`;
       const mode = params.forceLogOnly ? 'log-only' : 'stub';
-      this.logger.log(
-        `${params.stubLabel} ${mode} → ${params.to} (token ${hint})`,
-      );
-      this.logger.log(`URL: ${params.stubUrl}`);
-      if (process.env.NODE_ENV !== 'production') {
+      if (params.stubToken) {
+        const hint = `${params.stubToken.slice(0, 8)}…`;
+        this.logger.log(
+          `${params.stubLabel} ${mode} → ${params.to} (token ${hint})`,
+        );
+      } else {
+        this.logger.log(`${params.stubLabel} ${mode} → ${params.to}`);
+      }
+      if (params.stubUrl) {
+        this.logger.log(`URL: ${params.stubUrl}`);
+      }
+      if (params.stubToken && process.env.NODE_ENV !== 'production') {
         this.logger.warn(
           `[dev] Full token for ${params.to}: ${params.stubToken}`,
         );
