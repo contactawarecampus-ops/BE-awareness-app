@@ -25,6 +25,7 @@ import { ASSESSMENT_QUESTIONS } from './assessment-questions.data';
 import { LESSON_CONTENT_BY_SLUG } from './lesson-content.data';
 import { QUIZ_QUESTIONS_BY_MODULE } from './quiz-questions.data';
 import { SEED_FAQ_ENTRIES, SEED_RESOURCE_LINKS } from './resources-faq.data';
+import { isLocalDbHost } from '../database/db-host.util';
 
 export const DEMO_STUDENT_EMAIL = 'student@democollege.edu';
 export const DEMO_STUDENT_PASSWORD = 'Student@123';
@@ -76,6 +77,17 @@ export class SeedService implements OnModuleInit {
     if (!enabled) {
       return;
     }
+
+    const host = this.config.get<string>('DB_HOST', 'localhost');
+    const forceRemote =
+      this.config.get<string>('SEED_ON_BOOT_FORCE', 'false') === 'true';
+    if (!isLocalDbHost(host) && !forceRemote) {
+      this.logger.warn(
+        `SEED_ON_BOOT ignored for non-local DB_HOST (${host}). Set SEED_ON_BOOT_FORCE=true only if you intentionally want to seed a remote DB.`,
+      );
+      return;
+    }
+
     await this.seed();
   }
 

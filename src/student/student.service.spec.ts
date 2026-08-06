@@ -18,6 +18,7 @@ import {
   buildDashboardGraph,
   FIXTURE_IDS,
 } from '../testing/fixtures';
+import { StudentContentCacheService } from './student-content-cache.service';
 import { StudentService } from './student.service';
 
 describe('StudentService (milestone 1 dashboard)', () => {
@@ -33,12 +34,24 @@ describe('StudentService (milestone 1 dashboard)', () => {
   const certificates = createMockRepository<Certificate>();
   const resetTokens = createMockRepository<PasswordResetToken>();
   const invitations = createMockRepository<StudentInvitation>();
+  const contentCache = {
+    getOrSetCourseCurriculum: jest.fn(
+      async (_courseId: string, factory: () => Promise<unknown>) => factory(),
+    ),
+    getOrSetResources: jest.fn(),
+    getOrSetFaq: jest.fn(),
+    getOrSetLessonShell: jest.fn(),
+    invalidateContent: jest.fn(),
+  };
 
   beforeEach(async () => {
     jest.clearAllMocks();
     moduleProgress.exist.mockResolvedValue(true);
     assessmentAttempts.exist.mockResolvedValue(false);
     certificates.findOne.mockResolvedValue(null);
+    contentCache.getOrSetCourseCurriculum.mockImplementation(
+      async (_courseId: string, factory: () => Promise<unknown>) => factory(),
+    );
     const moduleRef: TestingModule = await Test.createTestingModule({
       providers: [
         StudentService,
@@ -71,11 +84,25 @@ describe('StudentService (milestone 1 dashboard)', () => {
           provide: getRepositoryToken(StudentInvitation),
           useValue: invitations,
         },
+        { provide: StudentContentCacheService, useValue: contentCache },
       ],
     }).compile();
 
     service = moduleRef.get(StudentService);
   });
+
+  function mockCurriculumFromGraph(
+    graph: ReturnType<typeof buildDashboardGraph>,
+  ) {
+    modules.find.mockResolvedValue(
+      graph.modules.map(({ lessons: _lessons, ...mod }) => mod),
+    );
+    lessons.find.mockResolvedValue(
+      graph.modules.flatMap((mod) =>
+        mod.lessons.map((lesson) => ({ ...lesson, moduleId: mod.id })),
+      ),
+    );
+  }
 
   describe('listCourses (Awareness Hub)', () => {
     it('returns catalogue with actions for available vs coming soon', async () => {
@@ -134,7 +161,7 @@ describe('StudentService (milestone 1 dashboard)', () => {
     const graph = buildDashboardGraph();
     students.findOne.mockResolvedValue(graph.student);
     enrollments.findOne.mockResolvedValue(graph.enrollment);
-    modules.find.mockResolvedValue(graph.modules);
+    mockCurriculumFromGraph(graph);
     lessonProgress.find.mockResolvedValue(graph.lessonProgress);
     moduleProgress.find.mockResolvedValue(graph.moduleProgress);
 
@@ -179,7 +206,7 @@ describe('StudentService (milestone 1 dashboard)', () => {
     const graph = buildDashboardGraph();
     students.findOne.mockResolvedValue(graph.student);
     enrollments.findOne.mockResolvedValue(graph.enrollment);
-    modules.find.mockResolvedValue(graph.modules);
+    mockCurriculumFromGraph(graph);
     lessonProgress.find.mockResolvedValue(graph.lessonProgress);
     moduleProgress.find.mockResolvedValue(
       graph.moduleProgress.map((row) => ({
@@ -199,7 +226,7 @@ describe('StudentService (milestone 1 dashboard)', () => {
     const graph = buildDashboardGraph();
     students.findOne.mockResolvedValue(graph.student);
     enrollments.findOne.mockResolvedValue(graph.enrollment);
-    modules.find.mockResolvedValue(graph.modules);
+    mockCurriculumFromGraph(graph);
     lessonProgress.find.mockResolvedValue(
       graph.lessonProgress.map((row) => ({
         ...row,
@@ -230,7 +257,7 @@ describe('StudentService (milestone 1 dashboard)', () => {
     const graph = buildDashboardGraph();
     students.findOne.mockResolvedValue(graph.student);
     enrollments.findOne.mockResolvedValue(graph.enrollment);
-    modules.find.mockResolvedValue(graph.modules);
+    mockCurriculumFromGraph(graph);
     lessonProgress.find.mockResolvedValue(
       graph.lessonProgress.map((row) => ({
         ...row,
@@ -262,7 +289,7 @@ describe('StudentService (milestone 1 dashboard)', () => {
     const graph = buildDashboardGraph();
     students.findOne.mockResolvedValue(graph.student);
     enrollments.findOne.mockResolvedValue(graph.enrollment);
-    modules.find.mockResolvedValue(graph.modules);
+    mockCurriculumFromGraph(graph);
     lessonProgress.find.mockResolvedValue(
       graph.lessonProgress.map((row) => ({
         ...row,
@@ -298,7 +325,7 @@ describe('StudentService (milestone 1 dashboard)', () => {
     const graph = buildDashboardGraph();
     students.findOne.mockResolvedValue(graph.student);
     enrollments.findOne.mockResolvedValue(graph.enrollment);
-    modules.find.mockResolvedValue(graph.modules);
+    mockCurriculumFromGraph(graph);
     lessonProgress.find.mockResolvedValue([]);
     moduleProgress.find.mockResolvedValue([]);
     certificates.findOne.mockResolvedValue({ code: 'NOT-A-VALID-CODE' });
@@ -329,7 +356,7 @@ describe('StudentService (milestone 1 dashboard)', () => {
     const graph = buildDashboardGraph();
     students.findOne.mockResolvedValue(graph.student);
     enrollments.findOne.mockResolvedValue(graph.enrollment);
-    modules.find.mockResolvedValue(graph.modules);
+    mockCurriculumFromGraph(graph);
     lessonProgress.find.mockResolvedValue(
       graph.lessonProgress.map((row) =>
         row.status === 'current'

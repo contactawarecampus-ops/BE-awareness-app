@@ -10,6 +10,10 @@ import { Enrollment } from '../entities/enrollment.entity';
 import { Lesson } from '../entities/lesson.entity';
 import { LessonProgress } from '../entities/lesson-progress.entity';
 import { ModuleProgress } from '../entities/module-progress.entity';
+import {
+  CachedLessonShell,
+  StudentContentCacheService,
+} from './student-content-cache.service';
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/i;
 
@@ -27,36 +31,24 @@ export class StudentLessonsService {
     private readonly lessonProgress: Repository<LessonProgress>,
     @InjectRepository(ModuleProgress)
     private readonly moduleProgress: Repository<ModuleProgress>,
+    private readonly contentCache: StudentContentCacheService,
   ) {}
 
   /**
-   * Single round-trip for lesson shell + sibling nav:
-   * lesson (by unique slug) → module → course, then batched sibling + progress.
+   * Lesson body/siblings come from content cache; lock/progress stay live.
    */
   async getLesson(studentId: string, lessonSlug: string) {
     const slug = this.assertSlug(lessonSlug);
-
-    const lesson = await this.lessons
-      .createQueryBuilder('lesson')
-      .innerJoinAndSelect('lesson.module', 'module')
-      .innerJoin('module.course', 'course')
-      .addSelect(['course.id', 'course.slug', 'course.title'])
-      .where('lesson.slug = :slug', { slug })
-      .getOne();
-
-    if (!lesson) {
+    const shell = await this.contentCache.getOrSetLessonShell(slug, () =>
+      this.loadLessonShell(slug),
+    );
+    if (!shell) {
       throw new NotFoundException('Lesson not found');
     }
 
-    await this.assertEnrolled(studentId, lesson.module.courseId);
+    await this.assertEnrolled(studentId, shell.module.courseId);
 
-    const siblings = await this.lessons.find({
-      where: { moduleId: lesson.moduleId },
-      select: ['id', 'slug', 'title', 'kind', 'minutes', 'sortOrder'],
-      order: { sortOrder: 'ASC' },
-    });
-
-    const siblingIds = siblings.map((s) => s.id);
+    const siblingIds = shell.siblings.map((s) => s.id);
     const progressRows =
       siblingIds.length === 0
         ? []
@@ -76,39 +68,41 @@ export class StudentLessonsService {
       progressRows.map((row) => [row.lessonId, row]),
     );
 
-    const ownProgress = progressByLessonId.get(lesson.id);
+    const ownProgress = progressByLessonId.get(shell.lesson.id);
     const status = ownProgress?.status ?? 'locked';
     if (status === 'locked') {
       throw new ForbiddenException('This lesson is locked');
     }
 
-    const lessonNumber = siblings.findIndex((s) => s.id === lesson.id) + 1;
-    const next = siblings[lessonNumber] ?? null;
+    const lessonNumber =
+      shell.siblings.findIndex((s) => s.id === shell.lesson.id) + 1;
+    const next = shell.siblings[lessonNumber] ?? null;
     const nextProgress = next ? progressByLessonId.get(next.id) : undefined;
 
     return {
       lesson: {
-        id: lesson.slug,
-        title: lesson.title,
-        kind: lesson.kind,
-        minutes: lesson.minutes,
+        id: shell.lesson.slug,
+        title: shell.lesson.title,
+        kind: shell.lesson.kind,
+        minutes: shell.lesson.minutes,
         status,
         progressPercent: ownProgress?.progressPercent ?? 0,
-        minutesRemaining: ownProgress?.minutesRemaining ?? lesson.minutes,
-        body: lesson.body ?? [],
-        callout: lesson.callout
-          ? { title: 'Worth remembering', body: lesson.callout }
+        minutesRemaining:
+          ownProgress?.minutesRemaining ?? shell.lesson.minutes,
+        body: shell.lesson.body ?? [],
+        callout: shell.lesson.callout
+          ? { title: 'Worth remembering', body: shell.lesson.callout }
           : null,
-        tryIt: lesson.tryIt,
+        tryIt: shell.lesson.tryIt,
       },
       module: {
-        id: lesson.module.slug,
-        number: lesson.module.number,
-        title: lesson.module.title,
-        reviewState: lesson.module.reviewState,
-        lessonsTotal: siblings.length,
+        id: shell.module.slug,
+        number: shell.module.number,
+        title: shell.module.title,
+        reviewState: shell.module.reviewState,
+        lessonsTotal: shell.siblings.length,
         lessonNumber,
-        lessons: siblings.map((s) => {
+        lessons: shell.siblings.map((s) => {
           const p = progressByLessonId.get(s.id);
           return {
             id: s.slug,
@@ -127,6 +121,57 @@ export class StudentLessonsService {
           }
         : null,
       quizAvailable: false, // legacy field — module quizzes removed; final assessment only
+    };
+  }
+
+  private async loadLessonShell(
+    slug: string,
+  ): Promise<CachedLessonShell | null> {
+    const lesson = await this.lessons
+      .createQueryBuilder('lesson')
+      .innerJoinAndSelect('lesson.module', 'module')
+      .innerJoin('module.course', 'course')
+      .addSelect(['course.id', 'course.slug', 'course.title'])
+      .where('lesson.slug = :slug', { slug })
+      .getOne();
+
+    if (!lesson) {
+      return null;
+    }
+
+    const siblings = await this.lessons.find({
+      where: { moduleId: lesson.moduleId },
+      select: ['id', 'slug', 'title', 'kind', 'minutes', 'sortOrder'],
+      order: { sortOrder: 'ASC' },
+    });
+
+    return {
+      lesson: {
+        id: lesson.id,
+        slug: lesson.slug,
+        title: lesson.title,
+        kind: lesson.kind,
+        minutes: lesson.minutes,
+        body: lesson.body ?? [],
+        callout: lesson.callout,
+        tryIt: lesson.tryIt,
+      },
+      module: {
+        id: lesson.module.id,
+        slug: lesson.module.slug,
+        number: lesson.module.number,
+        title: lesson.module.title,
+        reviewState: lesson.module.reviewState,
+        courseId: lesson.module.courseId,
+      },
+      siblings: siblings.map((s) => ({
+        id: s.id,
+        slug: s.slug,
+        title: s.title,
+        kind: s.kind,
+        minutes: s.minutes,
+        sortOrder: s.sortOrder,
+      })),
     };
   }
 

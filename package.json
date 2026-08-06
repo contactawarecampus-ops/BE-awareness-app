@@ -25,7 +25,9 @@
     "db:migrate": "ts-node -r tsconfig-paths/register scripts/db-migrate.ts",
     "db:verify": "ts-node -r tsconfig-paths/register scripts/db-verify.ts",
     "migration:run": "typeorm-ts-node-commonjs migration:run -d src/database/data-source.ts",
-    "migration:show": "typeorm-ts-node-commonjs migration:show -d src/database/data-source.ts"
+    "migration:show": "typeorm-ts-node-commonjs migration:show -d src/database/data-source.ts",
+    "bench:api": "node scripts/bench/api-latency-bench.cjs",
+    "bench:api:compare": "node scripts/bench/compare-bench.cjs"
   },
   "dependencies": {
     "@nestjs/cache-manager": "^3.1.3",

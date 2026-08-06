@@ -9,11 +9,12 @@ import 'reflect-metadata';
 import { config as loadEnv } from 'dotenv';
 import { DataSource } from 'typeorm';
 import { resolve } from 'path';
+import { isLocalDbHost } from './db-host.util';
 
 loadEnv({ path: resolve(process.cwd(), '.env'), quiet: true });
 
 const host = process.env.DB_HOST ?? 'localhost';
-const isLocal = host === 'localhost' || host === '127.0.0.1';
+const isLocal = isLocalDbHost(host);
 
 export default new DataSource({
   type: 'postgres',

@@ -9,17 +9,31 @@ import {
   looksLikeIdentifier,
   StudentResourcesService,
 } from './student-resources.service';
+import { StudentContentCacheService } from './student-content-cache.service';
 
 describe('StudentResourcesService', () => {
   const resources = createMockRepository<ResourceLink>();
   const faq = createMockRepository<FaqEntry>();
   const asks = createMockRepository<AnonymousQuestion>();
+  const contentCache = {
+    getOrSetResources: jest.fn(async (factory: () => Promise<unknown>) =>
+      factory(),
+    ),
+    getOrSetFaq: jest.fn(async (factory: () => Promise<unknown>) => factory()),
+    invalidateContent: jest.fn(),
+  };
   let service: StudentResourcesService;
 
   beforeEach(async () => {
     jest.clearAllMocks();
     asks.create = jest.fn((v) => v);
     asks.save = jest.fn(async (v) => v);
+    contentCache.getOrSetResources.mockImplementation(
+      async (factory: () => Promise<unknown>) => factory(),
+    );
+    contentCache.getOrSetFaq.mockImplementation(
+      async (factory: () => Promise<unknown>) => factory(),
+    );
 
     const moduleRef: TestingModule = await Test.createTestingModule({
       providers: [
@@ -27,6 +41,7 @@ describe('StudentResourcesService', () => {
         { provide: getRepositoryToken(ResourceLink), useValue: resources },
         { provide: getRepositoryToken(FaqEntry), useValue: faq },
         { provide: getRepositoryToken(AnonymousQuestion), useValue: asks },
+        { provide: StudentContentCacheService, useValue: contentCache },
       ],
     }).compile();
 

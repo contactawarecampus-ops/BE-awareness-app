@@ -23,6 +23,10 @@ import {
 import { UpdatePreferencesDto } from './dto/update-preferences.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { normalizeCertificateCode } from './certificate-code.util';
+import {
+  CachedCourseCurriculum,
+  StudentContentCacheService,
+} from './student-content-cache.service';
 
 @Injectable()
 export class StudentService {
@@ -49,6 +53,7 @@ export class StudentService {
     private readonly resetTokens: Repository<PasswordResetToken>,
     @InjectRepository(StudentInvitation)
     private readonly invitations: Repository<StudentInvitation>,
+    private readonly contentCache: StudentContentCacheService,
   ) {}
 
   /**
@@ -196,33 +201,16 @@ export class StudentService {
     }
 
     const course = enrollment.course;
-    // Heal accounts enrolled before bootstrap existed
-    await bootstrapInitialProgress(
-      {
-        modules: this.modules,
-        lessons: this.lessons,
-        moduleProgress: this.moduleProgress,
-        lessonProgress: this.lessonProgress,
-      },
-      studentId,
-      course.id,
-    );
 
-    const modules = await this.modules.find({
-      where: { courseId: course.id },
-      relations: ['lessons'],
-      order: { number: 'ASC' },
-    });
+    // Curriculum graph is static — cache it (no lesson bodies).
+    const curriculum = await this.getCourseCurriculum(course.id);
 
-    for (const mod of modules) {
-      mod.lessons = (mod.lessons ?? []).sort(
-        (a, b) => a.sortOrder - b.sortOrder,
-      );
-    }
+    // Cheap bootstrap: one EXISTS using cached first-module id (skip for returning students).
+    await this.ensureInitialProgress(studentId, curriculum);
 
-    const allLessons = modules.flatMap((m) => m.lessons);
+    const allLessons = curriculum.modules.flatMap((m) => m.lessons);
     const lessonIds = allLessons.map((l) => l.id);
-    const moduleIds = modules.map((m) => m.id);
+    const moduleIds = curriculum.modules.map((m) => m.id);
 
     const [lessonProgRows, moduleProgRows, hasPassed, certificate] =
       await Promise.all([
@@ -255,7 +243,7 @@ export class StudentService {
       moduleProgRows.map((row) => [row.moduleId, row]),
     );
 
-    const modulesDto = modules.map((mod) => {
+    const modulesDto = curriculum.modules.map((mod) => {
       const mp = moduleProgByModuleId.get(mod.id);
       const lessonsTotal = mod.lessons.length;
       const lessonsDto = mod.lessons.map((lesson) => {
@@ -330,7 +318,9 @@ export class StudentService {
     } | null = null;
 
     if (currentLesson) {
-      const parent = modules.find((m) => m.id === currentLesson.moduleId)!;
+      const parent = curriculum.modules.find((m) =>
+        m.lessons.some((l) => l.id === currentLesson.id),
+      )!;
       const lp = lessonProgByLessonId.get(currentLesson.id)!;
       const lessonNumber =
         parent.lessons.findIndex((l) => l.id === currentLesson.id) + 1;
@@ -397,12 +387,120 @@ export class StudentService {
         lessonsTotal,
       },
       catalogue: {
-        modules: modules.length,
+        modules: curriculum.modules.length,
         lessons: lessonsTotal,
         estimatedMinutes: course.estimatedMinutes,
         certificateOnPass: course.certificateOnPass,
       },
     };
+  }
+
+  private async getCourseCurriculum(
+    courseId: string,
+  ): Promise<CachedCourseCurriculum> {
+    return this.contentCache.getOrSetCourseCurriculum(courseId, async () => {
+      const modules = await this.modules.find({
+        where: { courseId },
+        order: { number: 'ASC' },
+        select: [
+          'id',
+          'slug',
+          'number',
+          'title',
+          'description',
+          'minutes',
+          'reviewState',
+        ],
+      });
+
+      const moduleIds = modules.map((m) => m.id);
+      const lessonRows =
+        moduleIds.length === 0
+          ? []
+          : await this.lessons.find({
+              where: { moduleId: In(moduleIds) },
+              select: [
+                'id',
+                'slug',
+                'title',
+                'kind',
+                'minutes',
+                'sortOrder',
+                'moduleId',
+              ],
+              order: { sortOrder: 'ASC' },
+            });
+
+      const lessonsByModule = new Map<string, typeof lessonRows>();
+      for (const lesson of lessonRows) {
+        const list = lessonsByModule.get(lesson.moduleId) ?? [];
+        list.push(lesson);
+        lessonsByModule.set(lesson.moduleId, list);
+      }
+
+      const cachedModules = modules.map((mod) => {
+        const modLessons = lessonsByModule.get(mod.id) ?? [];
+        return {
+          id: mod.id,
+          slug: mod.slug,
+          number: mod.number,
+          title: mod.title,
+          description: mod.description,
+          minutes: mod.minutes,
+          reviewState: mod.reviewState,
+          lessons: modLessons.map((lesson) => ({
+            id: lesson.id,
+            slug: lesson.slug,
+            title: lesson.title,
+            kind: lesson.kind,
+            minutes: lesson.minutes,
+            sortOrder: lesson.sortOrder,
+          })),
+        };
+      });
+
+      const firstModule = cachedModules[0] ?? null;
+      const firstLesson = firstModule?.lessons[0] ?? null;
+
+      return {
+        courseId,
+        modules: cachedModules,
+        firstModuleId: firstModule?.id ?? null,
+        firstLessonId: firstLesson?.id ?? null,
+      };
+    });
+  }
+
+  /**
+   * Returning students: single EXISTS. New enrollees: insert first module/lesson
+   * using cached ids (no extra curriculum queries on the read path).
+   */
+  private async ensureInitialProgress(
+    studentId: string,
+    curriculum: CachedCourseCurriculum,
+  ): Promise<void> {
+    if (!curriculum.firstModuleId || !curriculum.firstLessonId) {
+      return;
+    }
+
+    const alreadyStarted = await this.moduleProgress.exist({
+      where: { studentId, moduleId: curriculum.firstModuleId },
+    });
+    if (alreadyStarted) {
+      return;
+    }
+
+    // Fall back to shared helper for insert + unique-violation race handling.
+    await bootstrapInitialProgress(
+      {
+        modules: this.modules,
+        lessons: this.lessons,
+        moduleProgress: this.moduleProgress,
+        lessonProgress: this.lessonProgress,
+      },
+      studentId,
+      curriculum.courseId,
+    );
   }
 
   /**

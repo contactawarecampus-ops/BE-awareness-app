@@ -1,3 +1,4 @@
+import { CacheModule } from '@nestjs/cache-manager';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from '../auth/auth.module';
@@ -20,6 +21,7 @@ import {
   StudentInvitation,
 } from '../entities';
 import { StudentAssessmentService } from './student-assessment.service';
+import { StudentContentCacheService } from './student-content-cache.service';
 import { StudentController } from './student.controller';
 import { StudentLessonsService } from './student-lessons.service';
 import { StudentResourcesService } from './student-resources.service';
@@ -28,6 +30,11 @@ import { StudentService } from './student.service';
 @Module({
   imports: [
     AuthModule,
+    // In-memory store for static student content (FAQ/resources). Redis later.
+    CacheModule.register({
+      ttl: 60_000,
+      max: 2_000,
+    }),
     TypeOrmModule.forFeature([
       Student,
       Enrollment,
@@ -53,6 +60,7 @@ import { StudentService } from './student.service';
     StudentLessonsService,
     StudentAssessmentService,
     StudentResourcesService,
+    StudentContentCacheService,
   ],
 })
 export class StudentModule {}
