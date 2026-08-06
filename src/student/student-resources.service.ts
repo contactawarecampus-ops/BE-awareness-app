@@ -6,6 +6,7 @@ import { FaqEntry } from '../entities/faq-entry.entity';
 import { ResourceLink } from '../entities/resource-link.entity';
 import { ASK_CATEGORIES } from '../seed/resources-faq.data';
 import { SubmitAskDto } from './dto/submit-ask.dto';
+import { StudentContentCacheService } from './student-content-cache.service';
 
 const IDENTIFIER_PATTERNS = [
   /\b[\w.+-]+@[\w-]+\.[\w.-]+\b/i,
@@ -23,41 +24,46 @@ export class StudentResourcesService {
     private readonly faq: Repository<FaqEntry>,
     @InjectRepository(AnonymousQuestion)
     private readonly asks: Repository<AnonymousQuestion>,
+    private readonly contentCache: StudentContentCacheService,
   ) {}
 
   async listResources() {
-    const rows = await this.resources.find({
-      where: { published: true },
-      order: { sortOrder: 'ASC' },
-      select: ['slug', 'title', 'detail', 'url', 'sortOrder'],
-    });
+    return this.contentCache.getOrSetResources(async () => {
+      const rows = await this.resources.find({
+        where: { published: true },
+        order: { sortOrder: 'ASC' },
+        select: ['slug', 'title', 'detail', 'url', 'sortOrder'],
+      });
 
-    return {
-      resources: rows.map((row) => ({
-        id: row.slug,
-        title: row.title,
-        detail: row.detail,
-        url: row.url,
-      })),
-    };
+      return {
+        resources: rows.map((row) => ({
+          id: row.slug,
+          title: row.title,
+          detail: row.detail,
+          url: row.url,
+        })),
+      };
+    });
   }
 
   async listFaq() {
-    const rows = await this.faq.find({
-      where: { published: true },
-      order: { sortOrder: 'ASC' },
-      select: ['slug', 'question', 'answer', 'category', 'sortOrder'],
-    });
+    return this.contentCache.getOrSetFaq(async () => {
+      const rows = await this.faq.find({
+        where: { published: true },
+        order: { sortOrder: 'ASC' },
+        select: ['slug', 'question', 'answer', 'category', 'sortOrder'],
+      });
 
-    return {
-      categories: [...ASK_CATEGORIES],
-      items: rows.map((row) => ({
-        id: row.slug,
-        question: row.question,
-        answer: row.answer,
-        category: row.category,
-      })),
-    };
+      return {
+        categories: [...ASK_CATEGORIES],
+        items: rows.map((row) => ({
+          id: row.slug,
+          question: row.question,
+          answer: row.answer,
+          category: row.category,
+        })),
+      };
+    });
   }
 
   /**

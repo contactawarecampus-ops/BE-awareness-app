@@ -7,6 +7,7 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
 import { CollegeModule } from './college/college.module';
+import { isLocalDbHost } from './database/db-host.util';
 import { SeedModule } from './seed/seed.module';
 import { StudentModule } from './student/student.module';
 import { PublicModule } from './public/public.module';
@@ -27,14 +28,24 @@ import { PublicModule } from './public/public.module';
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => {
-        const synchronize = config.get<string>('DB_SYNC', 'false') === 'true';
+        const host = config.get<string>('DB_HOST', 'localhost');
+        const isLocal = isLocalDbHost(host);
+        let synchronize = config.get<string>('DB_SYNC', 'false') === 'true';
+
+        // TypeORM synchronize issues CREATE EXTENSION "uuid-ossp" on every boot.
+        // Never allow that against Supabase / remote hosts — use migrations.
+        if (synchronize && !isLocal) {
+          console.warn(
+            `[TypeORM] DB_SYNC=true ignored for non-local DB_HOST (${host}). Using synchronize=false.`,
+          );
+          synchronize = false;
+        }
         if (process.env.NODE_ENV === 'production' && synchronize) {
           throw new Error(
             'DB_SYNC must be false in production — use migrations',
           );
         }
-        const host = config.get<string>('DB_HOST', 'localhost');
-        const isLocal = host === 'localhost' || host === '127.0.0.1';
+
         return {
           type: 'postgres' as const,
           host,

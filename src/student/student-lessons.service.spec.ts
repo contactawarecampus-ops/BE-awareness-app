@@ -14,6 +14,7 @@ import {
   buildModule,
   FIXTURE_IDS,
 } from '../testing/fixtures';
+import { StudentContentCacheService } from './student-content-cache.service';
 import { StudentLessonsService } from './student-lessons.service';
 
 describe('StudentLessonsService', () => {
@@ -23,6 +24,15 @@ describe('StudentLessonsService', () => {
   const enrollments = createMockRepository<Enrollment>();
   const lessonProgress = createMockRepository<LessonProgress>();
   const moduleProgress = createMockRepository<ModuleProgress>();
+  const contentCache = {
+    getOrSetLessonShell: jest.fn(
+      async (_slug: string, factory: () => Promise<unknown>) => factory(),
+    ),
+    getOrSetResources: jest.fn(),
+    getOrSetFaq: jest.fn(),
+    getOrSetCourseCurriculum: jest.fn(),
+    invalidateContent: jest.fn(),
+  };
 
   const qb = {
     innerJoinAndSelect: jest.fn().mockReturnThis(),
@@ -35,6 +45,9 @@ describe('StudentLessonsService', () => {
   beforeEach(async () => {
     jest.clearAllMocks();
     lessons.createQueryBuilder = jest.fn().mockReturnValue(qb);
+    contentCache.getOrSetLessonShell.mockImplementation(
+      async (_slug: string, factory: () => Promise<unknown>) => factory(),
+    );
 
     const moduleRef: TestingModule = await Test.createTestingModule({
       providers: [
@@ -51,6 +64,7 @@ describe('StudentLessonsService', () => {
           provide: getRepositoryToken(ModuleProgress),
           useValue: moduleProgress,
         },
+        { provide: StudentContentCacheService, useValue: contentCache },
       ],
     }).compile();
 
@@ -338,6 +352,7 @@ describe('StudentLessonsService', () => {
             provide: getRepositoryToken(ModuleProgress),
             useValue: moduleProgress,
           },
+          { provide: StudentContentCacheService, useValue: contentCache },
         ],
       }).compile();
 
@@ -397,6 +412,7 @@ describe('StudentLessonsService', () => {
             provide: getRepositoryToken(ModuleProgress),
             useValue: moduleProgress,
           },
+          { provide: StudentContentCacheService, useValue: contentCache },
         ],
       }).compile();
 
@@ -458,6 +474,7 @@ describe('StudentLessonsService', () => {
             provide: getRepositoryToken(ModuleProgress),
             useValue: moduleProgress,
           },
+          { provide: StudentContentCacheService, useValue: contentCache },
         ],
       }).compile();
 
@@ -548,6 +565,7 @@ describe('StudentLessonsService', () => {
             provide: getRepositoryToken(ModuleProgress),
             useValue: moduleProgress,
           },
+          { provide: StudentContentCacheService, useValue: contentCache },
         ],
       }).compile();
 
