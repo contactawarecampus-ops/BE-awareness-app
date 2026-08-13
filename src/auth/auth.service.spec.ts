@@ -9,6 +9,7 @@ import { getRepositoryToken } from '@nestjs/typeorm';
 import * as bcrypt from 'bcrypt';
 import { createMockRepository } from '../common/testing/mock-repository';
 import { College } from '../entities/college.entity';
+import { CollegeCourseSetting } from '../entities/college-course-setting.entity';
 import { Course } from '../entities/course.entity';
 import { CourseModule } from '../entities/course-module.entity';
 import { Enrollment } from '../entities/enrollment.entity';
@@ -39,6 +40,7 @@ describe('AuthService (auth + onboarding)', () => {
   const lessonProgress = createMockRepository<LessonProgress>();
   const moduleProgress = createMockRepository<ModuleProgress>();
   const resetTokens = createMockRepository<PasswordResetToken>();
+  const courseSettings = createMockRepository<CollegeCourseSetting>();
   const mail = {
     sendPasswordReset: jest.fn().mockResolvedValue(undefined),
   };
@@ -52,6 +54,7 @@ describe('AuthService (auth + onboarding)', () => {
     resetTokens.update = jest.fn().mockResolvedValue({ affected: 0 });
     resetTokens.create = jest.fn((v) => v);
     resetTokens.save = jest.fn(async (v) => v);
+    courseSettings.find.mockResolvedValue([]);
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -73,6 +76,10 @@ describe('AuthService (auth + onboarding)', () => {
         {
           provide: getRepositoryToken(PasswordResetToken),
           useValue: resetTokens,
+        },
+        {
+          provide: getRepositoryToken(CollegeCourseSetting),
+          useValue: courseSettings,
         },
         { provide: JwtService, useValue: jwt },
         { provide: MailService, useValue: mail },
@@ -111,7 +118,12 @@ describe('AuthService (auth + onboarding)', () => {
         isIndependentPool: true,
       });
       colleges.findOne.mockResolvedValue(indie);
-      students.findOne.mockResolvedValue(null);
+      students.findOne
+        .mockResolvedValueOnce(null) // email uniqueness check
+        .mockResolvedValueOnce({
+          id: 'new-student',
+          collegeId: indie.id,
+        } as Student); // enrollInDefaultCourse
       (bcrypt.hash as jest.Mock).mockResolvedValue('hashed');
       students.create.mockImplementation((v) => v);
       students.save.mockImplementation(async (v) => ({
@@ -119,7 +131,8 @@ describe('AuthService (auth + onboarding)', () => {
         id: 'new-student',
         collegeId: indie.id,
       }));
-      courses.findOne.mockResolvedValue(buildCourse());
+      courses.find.mockResolvedValue([buildCourse()]);
+      courseSettings.find.mockResolvedValue([]);
       enrollments.findOne.mockResolvedValue(null);
       enrollments.create.mockImplementation((v) => v);
       enrollments.save.mockResolvedValue({});

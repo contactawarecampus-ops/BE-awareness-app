@@ -18,7 +18,9 @@ import {
   INDEPENDENT_COLLEGE_DOMAIN,
   INDEPENDENT_COLLEGE_NAME,
 } from '../common/constants/independent-college';
+import { resolveCourseEnabled } from '../college/college-course-enablement';
 import { College } from '../entities/college.entity';
+import { CollegeCourseSetting } from '../entities/college-course-setting.entity';
 import { Course } from '../entities/course.entity';
 import { CourseModule } from '../entities/course-module.entity';
 import { Enrollment } from '../entities/enrollment.entity';
@@ -80,6 +82,8 @@ export class AuthService {
     private readonly moduleProgress: Repository<ModuleProgress>,
     @InjectRepository(PasswordResetToken)
     private readonly resetTokens: Repository<PasswordResetToken>,
+    @InjectRepository(CollegeCourseSetting)
+    private readonly courseSettings: Repository<CollegeCourseSetting>,
     private readonly jwt: JwtService,
     private readonly mail: MailService,
   ) {}
@@ -315,14 +319,34 @@ export class AuthService {
   }
 
   private async enrollInDefaultCourse(studentId: string) {
+    const student = await this.students.findOne({ where: { id: studentId } });
+    if (!student) {
+      return;
+    }
+
+    const available = await this.courses.find({
+      where: { status: 'available' },
+      order: { sortOrder: 'ASC' },
+    });
+    if (available.length === 0) {
+      return;
+    }
+
+    const settings = student.collegeId
+      ? await this.courseSettings.find({
+          where: { collegeId: student.collegeId },
+        })
+      : [];
+    const settingsByCourseId = new Map(
+      settings.map((row) => [row.courseId, row]),
+    );
+
+    const enabled = available.filter((course) =>
+      resolveCourseEnabled(course.slug, settingsByCourseId.get(course.id)),
+    );
+
     const course =
-      (await this.courses.findOne({
-        where: { slug: HIV_COURSE_SLUG, status: 'available' },
-      })) ??
-      (await this.courses.findOne({
-        where: { status: 'available' },
-        order: { sortOrder: 'ASC' },
-      }));
+      enabled.find((c) => c.slug === HIV_COURSE_SLUG) ?? enabled[0] ?? null;
 
     if (!course) {
       return;

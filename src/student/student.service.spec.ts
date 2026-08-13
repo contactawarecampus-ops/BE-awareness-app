@@ -4,6 +4,7 @@ import { getRepositoryToken } from '@nestjs/typeorm';
 import { createMockRepository } from '../common/testing/mock-repository';
 import { AssessmentAttempt } from '../entities/assessment-attempt.entity';
 import { Certificate } from '../entities/certificate.entity';
+import { CollegeCourseSetting } from '../entities/college-course-setting.entity';
 import { Course } from '../entities/course.entity';
 import { CourseModule } from '../entities/course-module.entity';
 import { Enrollment } from '../entities/enrollment.entity';
@@ -34,6 +35,7 @@ describe('StudentService (milestone 1 dashboard)', () => {
   const certificates = createMockRepository<Certificate>();
   const resetTokens = createMockRepository<PasswordResetToken>();
   const invitations = createMockRepository<StudentInvitation>();
+  const courseSettings = createMockRepository<CollegeCourseSetting>();
   const contentCache = {
     getOrSetCourseCurriculum: jest.fn(
       async (_courseId: string, factory: () => Promise<unknown>) => factory(),
@@ -49,6 +51,11 @@ describe('StudentService (milestone 1 dashboard)', () => {
     moduleProgress.exist.mockResolvedValue(true);
     assessmentAttempts.exist.mockResolvedValue(false);
     certificates.findOne.mockResolvedValue(null);
+    courseSettings.find.mockResolvedValue([]);
+    students.findOne.mockResolvedValue({
+      id: FIXTURE_IDS.student,
+      collegeId: FIXTURE_IDS.college,
+    } as Student);
     contentCache.getOrSetCourseCurriculum.mockImplementation(
       async (_courseId: string, factory: () => Promise<unknown>) => factory(),
     );
@@ -83,6 +90,10 @@ describe('StudentService (milestone 1 dashboard)', () => {
         {
           provide: getRepositoryToken(StudentInvitation),
           useValue: invitations,
+        },
+        {
+          provide: getRepositoryToken(CollegeCourseSetting),
+          useValue: courseSettings,
         },
         { provide: StudentContentCacheService, useValue: contentCache },
       ],
@@ -154,6 +165,36 @@ describe('StudentService (milestone 1 dashboard)', () => {
           enrolled: false,
         }),
       );
+    });
+
+    it('hides available programmes disabled by the college unless already enrolled', async () => {
+      const hiv = buildCourse();
+      const mental = buildCourse({
+        id: 'course-2',
+        slug: 'mental-health-wellbeing',
+        title: 'Mental Health',
+        status: 'available',
+        sortOrder: 2,
+      });
+      courses.find.mockResolvedValue([hiv, mental]);
+      enrollments.find.mockResolvedValue([]);
+      courseSettings.find.mockResolvedValue([
+        {
+          collegeId: FIXTURE_IDS.college,
+          courseId: hiv.id,
+          enabled: false,
+        } as CollegeCourseSetting,
+        {
+          collegeId: FIXTURE_IDS.college,
+          courseId: mental.id,
+          enabled: true,
+        } as CollegeCourseSetting,
+      ]);
+
+      const result = await service.listCourses(FIXTURE_IDS.student);
+
+      expect(result.courses).toHaveLength(1);
+      expect(result.courses[0].slug).toBe('mental-health-wellbeing');
     });
   });
 

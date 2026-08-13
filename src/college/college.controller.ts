@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   Param,
+  Patch,
   Post,
   Query,
   UseGuards,
@@ -13,6 +14,7 @@ import { CollegeAnalyticsService } from './college-analytics.service';
 import { CollegeAuthService } from './college-auth.service';
 import { CollegeDashboardService } from './college-dashboard.service';
 import { CollegeInvitesService } from './college-invites.service';
+import { CollegeProgrammesService } from './college-programmes.service';
 import { CollegeReportsService } from './college-reports.service';
 import { CollegeStudentsService } from './college-students.service';
 import { AcceptInviteDto } from './dto/accept-invite.dto';
@@ -23,6 +25,7 @@ import { CollegeResetPasswordDto } from './dto/college-reset-password.dto';
 import { ListCollegeInvitationsDto } from './dto/list-college-invitations.dto';
 import { ListCollegeStudentsDto } from './dto/list-college-students.dto';
 import { RegisterCollegeDto } from './dto/register-college.dto';
+import { UpdateCollegeProgrammeDto } from './dto/update-college-programme.dto';
 import { UploadInvitesDto } from './dto/upload-invites.dto';
 import { CollegeJwtAuthGuard } from './guards/college-jwt-auth.guard';
 import type { CollegeAuthUser } from './strategies/college-jwt.strategy';
@@ -36,6 +39,7 @@ export class CollegeController {
     private readonly collegeAnalytics: CollegeAnalyticsService,
     private readonly collegeDashboard: CollegeDashboardService,
     private readonly collegeReports: CollegeReportsService,
+    private readonly collegeProgrammes: CollegeProgrammesService,
   ) {}
 
   /** Public — pilot registration (creates inactive college + staff contact) */
@@ -104,6 +108,28 @@ export class CollegeController {
   @UseGuards(CollegeJwtAuthGuard)
   listReports(@CurrentUser() user: CollegeAuthUser) {
     return this.collegeReports.listProgrammes(user.collegeId);
+  }
+
+  /** Staff — which live programmes students can see (enable/disable). */
+  @Get('programmes')
+  @UseGuards(CollegeJwtAuthGuard)
+  listStudentProgrammes(@CurrentUser() user: CollegeAuthUser) {
+    return this.collegeProgrammes.listProgrammes(user.collegeId);
+  }
+
+  /** Staff — toggle student visibility for one live programme. */
+  @Patch('programmes/:courseSlug')
+  @UseGuards(CollegeJwtAuthGuard)
+  setStudentProgramme(
+    @CurrentUser() user: CollegeAuthUser,
+    @Param('courseSlug') courseSlug: string,
+    @Body() dto: UpdateCollegeProgrammeDto,
+  ) {
+    return this.collegeProgrammes.setProgrammeEnabled(
+      user.collegeId,
+      courseSlug,
+      dto.enabled,
+    );
   }
 
   /** Staff — outcome report for one available programme. */
