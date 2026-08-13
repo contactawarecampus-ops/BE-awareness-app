@@ -4,6 +4,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { College } from '../entities/college.entity';
+import { CollegeCourseSetting } from '../entities/college-course-setting.entity';
 import { Course } from '../entities/course.entity';
 import { CourseModule as CourseModuleEntity } from '../entities/course-module.entity';
 import { Enrollment } from '../entities/enrollment.entity';
@@ -22,6 +23,7 @@ import { JwtStrategy } from './strategies/jwt.strategy';
     TypeOrmModule.forFeature([
       Student,
       College,
+      CollegeCourseSetting,
       Course,
       CourseModuleEntity,
       Enrollment,

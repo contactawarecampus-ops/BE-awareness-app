@@ -2,8 +2,10 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { toPublicStudent } from '../auth/mappers/public-student.mapper';
+import { resolveCourseEnabled } from '../college/college-course-enablement';
 import { AssessmentAttempt } from '../entities/assessment-attempt.entity';
 import { Certificate } from '../entities/certificate.entity';
+import { CollegeCourseSetting } from '../entities/college-course-setting.entity';
 import { Course } from '../entities/course.entity';
 import { CourseModule } from '../entities/course-module.entity';
 import { Enrollment } from '../entities/enrollment.entity';
@@ -53,25 +55,52 @@ export class StudentService {
     private readonly resetTokens: Repository<PasswordResetToken>,
     @InjectRepository(StudentInvitation)
     private readonly invitations: Repository<StudentInvitation>,
+    @InjectRepository(CollegeCourseSetting)
+    private readonly courseSettings: Repository<CollegeCourseSetting>,
     private readonly contentCache: StudentContentCacheService,
   ) {}
 
   /**
    * Awareness Hub catalogue. FE may title the screen "Awareness Hub";
    * backend resource name remains "courses".
+   *
+   * Soft hide: available courses disabled by the student's college are omitted
+   * unless the student is already enrolled (they can finish).
    */
   async listCourses(studentId: string) {
-    const courses = await this.courses.find({
-      order: { sortOrder: 'ASC' },
-    });
+    const student = await this.students.findOne({ where: { id: studentId } });
+    if (!student) {
+      throw new NotFoundException('Student not found');
+    }
 
-    const enrollments = await this.enrollments.find({
-      where: { studentId },
-    });
+    const [courses, enrollments, settings] = await Promise.all([
+      this.courses.find({
+        order: { sortOrder: 'ASC' },
+      }),
+      this.enrollments.find({
+        where: { studentId },
+      }),
+      student.collegeId
+        ? this.courseSettings.find({ where: { collegeId: student.collegeId } })
+        : Promise.resolve([] as CollegeCourseSetting[]),
+    ]);
+
     const enrolledIds = new Set(enrollments.map((e) => e.courseId));
+    const settingsByCourseId = new Map(
+      settings.map((row) => [row.courseId, row]),
+    );
+
+    const visible = courses.filter((course) => {
+      if (course.status !== 'available') return true;
+      if (enrolledIds.has(course.id)) return true;
+      return resolveCourseEnabled(
+        course.slug,
+        settingsByCourseId.get(course.id),
+      );
+    });
 
     return {
-      courses: courses.map((course) => ({
+      courses: visible.map((course) => ({
         id: course.id,
         slug: course.slug,
         title: course.title,

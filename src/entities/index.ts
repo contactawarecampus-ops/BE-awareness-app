@@ -1,5 +1,6 @@
 export { College } from './college.entity';
 export { CollegeStaff } from './college-staff.entity';
+export { CollegeCourseSetting } from './college-course-setting.entity';
 export { StaffPasswordResetToken } from './staff-password-reset-token.entity';
 export { Student } from './student.entity';
 export { StudentInvitation } from './student-invitation.entity';

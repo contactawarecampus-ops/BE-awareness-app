@@ -8,6 +8,7 @@ import { AuthModule } from '../auth/auth.module';
 import { AssessmentAttempt } from '../entities/assessment-attempt.entity';
 import { Certificate } from '../entities/certificate.entity';
 import { College } from '../entities/college.entity';
+import { CollegeCourseSetting } from '../entities/college-course-setting.entity';
 import { CollegeStaff } from '../entities/college-staff.entity';
 import { Course } from '../entities/course.entity';
 import { CourseModule } from '../entities/course-module.entity';
@@ -23,6 +24,7 @@ import { CollegeCacheService } from './college-cache.service';
 import { CollegeController } from './college.controller';
 import { CollegeDashboardService } from './college-dashboard.service';
 import { CollegeInvitesService } from './college-invites.service';
+import { CollegeProgrammesService } from './college-programmes.service';
 import { CollegeReportsService } from './college-reports.service';
 import { CollegeStudentsService } from './college-students.service';
 import { CollegeJwtStrategy } from './strategies/college-jwt.strategy';
@@ -37,6 +39,7 @@ import { CollegeJwtStrategy } from './strategies/college-jwt.strategy';
     TypeOrmModule.forFeature([
       College,
       CollegeStaff,
+      CollegeCourseSetting,
       StaffPasswordResetToken,
       Student,
       StudentInvitation,
@@ -73,6 +76,7 @@ import { CollegeJwtStrategy } from './strategies/college-jwt.strategy';
     CollegeAnalyticsService,
     CollegeDashboardService,
     CollegeReportsService,
+    CollegeProgrammesService,
     CollegeJwtStrategy,
   ],
   exports: [
@@ -83,6 +87,7 @@ import { CollegeJwtStrategy } from './strategies/college-jwt.strategy';
     CollegeAnalyticsService,
     CollegeDashboardService,
     CollegeReportsService,
+    CollegeProgrammesService,
   ],
 })
 export class CollegeModule {}
