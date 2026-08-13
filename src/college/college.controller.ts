@@ -110,14 +110,14 @@ export class CollegeController {
     return this.collegeReports.listProgrammes(user.collegeId);
   }
 
-  /** Staff — which live programmes students can see (enable/disable). */
+  /** Staff — Hub visibility + lock controls for live programmes. */
   @Get('programmes')
   @UseGuards(CollegeJwtAuthGuard)
   listStudentProgrammes(@CurrentUser() user: CollegeAuthUser) {
     return this.collegeProgrammes.listProgrammes(user.collegeId);
   }
 
-  /** Staff — toggle student visibility for one live programme. */
+  /** Staff — update Visible / Locked for one live programme. */
   @Patch('programmes/:courseSlug')
   @UseGuards(CollegeJwtAuthGuard)
   setStudentProgramme(
@@ -125,10 +125,10 @@ export class CollegeController {
     @Param('courseSlug') courseSlug: string,
     @Body() dto: UpdateCollegeProgrammeDto,
   ) {
-    return this.collegeProgrammes.setProgrammeEnabled(
+    return this.collegeProgrammes.updateProgramme(
       user.collegeId,
       courseSlug,
-      dto.enabled,
+      dto,
     );
   }
 

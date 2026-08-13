@@ -20,6 +20,7 @@ export const REQUIRED_TABLES = [
   'assessment_questions',
   'certificate_counters',
   'certificates',
+  'college_course_settings',
   'college_staff',
   'colleges',
   'course_modules',
@@ -66,11 +67,19 @@ export const REQUIRED_COLUMNS: ColumnCheck[] = [
   { table: 'invite_upload_jobs', column: 'summary' },
   { table: 'invite_upload_jobs', column: 'students' },
   { table: 'invite_upload_jobs', column: 'results' },
+  { table: 'college_course_settings', column: 'collegeId' },
+  { table: 'college_course_settings', column: 'courseId' },
+  { table: 'college_course_settings', column: 'visible' },
+  { table: 'college_course_settings', column: 'locked' },
 ];
 
 export const REQUIRED_INDEXES: IndexCheck[] = [
   {
     table: 'invite_upload_jobs',
     index: 'invite_upload_jobs_one_active_per_college',
+  },
+  {
+    table: 'college_course_settings',
+    index: 'idx_college_course_settings_college',
   },
 ];

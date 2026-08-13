@@ -2,6 +2,7 @@ import { CacheModule } from '@nestjs/cache-manager';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from '../auth/auth.module';
+import { CollegeModule } from '../college/college.module';
 import {
   AnonymousQuestion,
   AssessmentAttempt,
@@ -31,6 +32,7 @@ import { StudentService } from './student.service';
 @Module({
   imports: [
     AuthModule,
+    CollegeModule,
     // In-memory store for static student content (FAQ/resources). Redis later.
     CacheModule.register({
       ttl: 60_000,
@@ -44,8 +46,8 @@ import { StudentService } from './student.service';
       Lesson,
       LessonProgress,
       ModuleProgress,
-      AssessmentQuestion,
       AssessmentAttempt,
+      AssessmentQuestion,
       Certificate,
       CertificateCounter,
       ResourceLink,

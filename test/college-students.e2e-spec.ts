@@ -7,6 +7,7 @@ import { CollegeAnalyticsService } from '../src/college/college-analytics.servic
 import { CollegeController } from '../src/college/college.controller';
 import { CollegeDashboardService } from '../src/college/college-dashboard.service';
 import { CollegeInvitesService } from '../src/college/college-invites.service';
+import { CollegeProgrammesService } from '../src/college/college-programmes.service';
 import { CollegeReportsService } from '../src/college/college-reports.service';
 import { CollegeStudentsService } from '../src/college/college-students.service';
 import { CollegeJwtAuthGuard } from '../src/college/guards/college-jwt-auth.guard';
@@ -42,6 +43,10 @@ describe('College students roster API (e2e)', () => {
     listProgrammes: jest.fn(),
     getProgrammeReport: jest.fn(),
   };
+  const collegeProgrammes = {
+    listProgrammes: jest.fn(),
+    updateProgramme: jest.fn(),
+  };
 
   beforeEach(async () => {
     jest.clearAllMocks();
@@ -54,6 +59,7 @@ describe('College students roster API (e2e)', () => {
         { provide: CollegeAnalyticsService, useValue: collegeAnalytics },
         { provide: CollegeDashboardService, useValue: collegeDashboard },
         { provide: CollegeReportsService, useValue: collegeReports },
+        { provide: CollegeProgrammesService, useValue: collegeProgrammes },
       ],
     })
       .overrideGuard(CollegeJwtAuthGuard)

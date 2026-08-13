@@ -18,7 +18,7 @@ import {
   INDEPENDENT_COLLEGE_DOMAIN,
   INDEPENDENT_COLLEGE_NAME,
 } from '../common/constants/independent-college';
-import { resolveCourseEnabled } from '../college/college-course-enablement';
+import { resolveCourseStartable } from '../college/college-course-enablement';
 import { College } from '../entities/college.entity';
 import { CollegeCourseSetting } from '../entities/college-course-setting.entity';
 import { Course } from '../entities/course.entity';
@@ -341,12 +341,14 @@ export class AuthService {
       settings.map((row) => [row.courseId, row]),
     );
 
-    const enabled = available.filter((course) =>
-      resolveCourseEnabled(course.slug, settingsByCourseId.get(course.id)),
+    const startable = available.filter((course) =>
+      resolveCourseStartable(course.slug, settingsByCourseId.get(course.id)),
     );
 
     const course =
-      enabled.find((c) => c.slug === HIV_COURSE_SLUG) ?? enabled[0] ?? null;
+      startable.find((c) => c.slug === HIV_COURSE_SLUG) ??
+      startable[0] ??
+      null;
 
     if (!course) {
       return;

@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  HttpException,
   NotFoundException,
 } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
@@ -8,6 +9,7 @@ import { createMockRepository } from '../common/testing/mock-repository';
 import { College } from '../entities/college.entity';
 import { CollegeCourseSetting } from '../entities/college-course-setting.entity';
 import { Course } from '../entities/course.entity';
+import { Enrollment } from '../entities/enrollment.entity';
 import {
   buildCollege,
   buildCourse,
@@ -20,9 +22,22 @@ describe('CollegeProgrammesService', () => {
   const colleges = createMockRepository<College>();
   const courses = createMockRepository<Course>();
   const settings = createMockRepository<CollegeCourseSetting>();
+  const enrollments = createMockRepository<Enrollment>();
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    const qb = {
+      innerJoin: jest.fn().mockReturnThis(),
+      select: jest.fn().mockReturnThis(),
+      addSelect: jest.fn().mockReturnThis(),
+      where: jest.fn().mockReturnThis(),
+      andWhere: jest.fn().mockReturnThis(),
+      groupBy: jest.fn().mockReturnThis(),
+      getCount: jest.fn().mockResolvedValue(0),
+      getRawMany: jest.fn().mockResolvedValue([]),
+    };
+    enrollments.createQueryBuilder.mockReturnValue(qb);
+
     const moduleRef: TestingModule = await Test.createTestingModule({
       providers: [
         CollegeProgrammesService,
@@ -32,13 +47,14 @@ describe('CollegeProgrammesService', () => {
           provide: getRepositoryToken(CollegeCourseSetting),
           useValue: settings,
         },
+        { provide: getRepositoryToken(Enrollment), useValue: enrollments },
       ],
     }).compile();
     service = moduleRef.get(CollegeProgrammesService);
   });
 
   describe('listProgrammes', () => {
-    it('returns available programmes with default HIV enabled', async () => {
+    it('returns available programmes with default HIV visible', async () => {
       colleges.findOne.mockResolvedValue(buildCollege());
       courses.find.mockResolvedValue([
         buildCourse(),
@@ -57,11 +73,14 @@ describe('CollegeProgrammesService', () => {
       expect(result.programmes).toEqual([
         expect.objectContaining({
           slug: 'hiv-sexual-health',
-          enabled: true,
+          visible: true,
+          locked: false,
+          enrolledStudentCount: 0,
         }),
         expect.objectContaining({
           slug: 'mental-health-wellbeing',
-          enabled: false,
+          visible: false,
+          locked: false,
         }),
       ]);
     });
@@ -74,7 +93,7 @@ describe('CollegeProgrammesService', () => {
     });
   });
 
-  describe('setProgrammeEnabled', () => {
+  describe('updateProgramme', () => {
     it('creates a setting row on first toggle', async () => {
       colleges.findOne.mockResolvedValue(buildCollege());
       courses.findOne.mockResolvedValue(buildCourse());
@@ -82,18 +101,74 @@ describe('CollegeProgrammesService', () => {
       settings.create.mockImplementation((v) => v);
       settings.save.mockImplementation(async (v) => v);
 
-      const result = await service.setProgrammeEnabled(
+      const result = await service.updateProgramme(
         FIXTURE_IDS.college,
         'hiv-sexual-health',
-        false,
+        { visible: false },
       );
 
       expect(settings.create).toHaveBeenCalledWith({
         collegeId: FIXTURE_IDS.college,
         courseId: FIXTURE_IDS.course,
-        enabled: false,
+        visible: false,
+        locked: false,
       });
-      expect(result.enabled).toBe(false);
+      expect(result.visible).toBe(false);
+      expect(result.locked).toBe(false);
+    });
+
+    it('requires confirm when locking with enrolled students', async () => {
+      colleges.findOne.mockResolvedValue(buildCollege());
+      courses.findOne.mockResolvedValue(buildCourse());
+      settings.findOne.mockResolvedValue({
+        collegeId: FIXTURE_IDS.college,
+        courseId: FIXTURE_IDS.course,
+        visible: true,
+        locked: false,
+      } as CollegeCourseSetting);
+      const qb = enrollments.createQueryBuilder();
+      qb.getCount.mockResolvedValue(3);
+
+      await expect(
+        service.updateProgramme(FIXTURE_IDS.college, 'hiv-sexual-health', {
+          locked: true,
+        }),
+      ).rejects.toBeInstanceOf(HttpException);
+
+      await expect(
+        service.updateProgramme(FIXTURE_IDS.college, 'hiv-sexual-health', {
+          locked: true,
+        }),
+      ).rejects.toMatchObject({
+        response: expect.objectContaining({
+          code: 'ENROLLED_STUDENTS_WILL_BE_BLOCKED',
+          enrolledStudentCount: 3,
+        }),
+      });
+    });
+
+    it('locks after confirmBlockEnrolled', async () => {
+      colleges.findOne.mockResolvedValue(buildCollege());
+      courses.findOne.mockResolvedValue(buildCourse());
+      const setting = {
+        collegeId: FIXTURE_IDS.college,
+        courseId: FIXTURE_IDS.course,
+        visible: true,
+        locked: false,
+      } as CollegeCourseSetting;
+      settings.findOne.mockResolvedValue(setting);
+      settings.save.mockImplementation(async (v) => v);
+      const qb = enrollments.createQueryBuilder();
+      qb.getCount.mockResolvedValue(2);
+
+      const result = await service.updateProgramme(
+        FIXTURE_IDS.college,
+        'hiv-sexual-health',
+        { locked: true, confirmBlockEnrolled: true },
+      );
+
+      expect(result.locked).toBe(true);
+      expect(result.enrolledStudentCount).toBe(2);
     });
 
     it('rejects non-available programmes', async () => {
@@ -103,11 +178,9 @@ describe('CollegeProgrammesService', () => {
       );
 
       await expect(
-        service.setProgrammeEnabled(
-          FIXTURE_IDS.college,
-          'mental-health-wellbeing',
-          true,
-        ),
+        service.updateProgramme(FIXTURE_IDS.college, 'mental-health-wellbeing', {
+          visible: true,
+        }),
       ).rejects.toBeInstanceOf(BadRequestException);
     });
   });

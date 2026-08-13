@@ -13,8 +13,8 @@ import { College } from './college.entity';
 import { Course } from './course.entity';
 
 /**
- * Per-college programme visibility for students.
- * Missing row → default: HIV enabled, other available courses disabled.
+ * Per-college programme controls for students.
+ * Missing row → default: HIV visible+unlocked; other available courses hidden+unlocked.
  */
 @Entity('college_course_settings')
 @Unique(['collegeId', 'courseId'])
@@ -37,8 +37,13 @@ export class CollegeCourseSetting {
   @JoinColumn({ name: 'courseId' })
   course: Course;
 
+  /** Show in student Awareness Hub (even when locked). */
   @Column({ type: 'boolean', default: false })
-  enabled: boolean;
+  visible: boolean;
+
+  /** Block start and continue for all students at this college. */
+  @Column({ type: 'boolean', default: false })
+  locked: boolean;
 
   @CreateDateColumn()
   createdAt: Date;

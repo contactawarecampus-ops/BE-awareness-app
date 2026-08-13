@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, In, Repository } from 'typeorm';
+import { CollegeCourseAccessService } from '../college/college-course-access.service';
 import { AssessmentAttempt } from '../entities/assessment-attempt.entity';
 import { AssessmentQuestion } from '../entities/assessment-question.entity';
 import { Certificate } from '../entities/certificate.entity';
@@ -45,6 +46,7 @@ export class StudentAssessmentService {
     private readonly attempts: Repository<AssessmentAttempt>,
     @InjectRepository(Certificate)
     private readonly certificates: Repository<Certificate>,
+    private readonly courseAccess: CollegeCourseAccessService,
   ) {}
 
   async getAssessment(studentId: string) {
@@ -122,6 +124,11 @@ export class StudentAssessmentService {
       if (!enrollment) {
         throw new NotFoundException('Assessment not found');
       }
+
+      await this.courseAccess.assertLearningAllowed(
+        studentId,
+        enrollment.courseId,
+      );
 
       const course = await coursesRepo.findOne({
         where: { id: enrollment.courseId },
@@ -471,6 +478,11 @@ export class StudentAssessmentService {
     if (!enrollment) {
       throw new NotFoundException('Assessment not found');
     }
+
+    await this.courseAccess.assertLearningAllowed(
+      studentId,
+      enrollment.courseId,
+    );
 
     const course = await this.courses.findOne({
       where: { id: enrollment.courseId },

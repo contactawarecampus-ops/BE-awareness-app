@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, In, Repository } from 'typeorm';
+import { CollegeCourseAccessService } from '../college/college-course-access.service';
 import { CourseModule } from '../entities/course-module.entity';
 import { Enrollment } from '../entities/enrollment.entity';
 import { Lesson } from '../entities/lesson.entity';
@@ -32,6 +33,7 @@ export class StudentQuizService {
     private readonly moduleProgress: Repository<ModuleProgress>,
     @InjectRepository(QuizQuestion)
     private readonly questions: Repository<QuizQuestion>,
+    private readonly courseAccess: CollegeCourseAccessService,
   ) {}
 
   /**
@@ -354,5 +356,6 @@ export class StudentQuizService {
     if (!enrolled) {
       throw new NotFoundException('Quiz not found');
     }
+    await this.courseAccess.assertLearningAllowed(studentId, courseId);
   }
 }

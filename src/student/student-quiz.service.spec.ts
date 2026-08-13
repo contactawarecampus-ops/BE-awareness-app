@@ -14,6 +14,7 @@ import { LessonProgress } from '../entities/lesson-progress.entity';
 import { ModuleProgress } from '../entities/module-progress.entity';
 import { QuizQuestion } from '../entities/quiz-question.entity';
 import { FIXTURE_IDS, buildModule } from '../testing/fixtures';
+import { CollegeCourseAccessService } from '../college/college-course-access.service';
 import { StudentQuizService } from './student-quiz.service';
 
 describe('StudentQuizService', () => {
@@ -24,6 +25,9 @@ describe('StudentQuizService', () => {
   const moduleProgress = createMockRepository<ModuleProgress>();
   const questions = createMockRepository<QuizQuestion>();
   const dataSource = { transaction: jest.fn() };
+  const courseAccess = {
+    assertLearningAllowed: jest.fn().mockResolvedValue(undefined),
+  };
 
   let service: StudentQuizService;
 
@@ -88,6 +92,7 @@ describe('StudentQuizService', () => {
           useValue: moduleProgress,
         },
         { provide: getRepositoryToken(QuizQuestion), useValue: questions },
+        { provide: CollegeCourseAccessService, useValue: courseAccess },
       ],
     }).compile();
 

@@ -2,7 +2,11 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { toPublicStudent } from '../auth/mappers/public-student.mapper';
-import { resolveCourseEnabled } from '../college/college-course-enablement';
+import { CollegeCourseAccessService } from '../college/college-course-access.service';
+import {
+  resolveCourseLocked,
+  resolveCourseVisible,
+} from '../college/college-course-enablement';
 import { AssessmentAttempt } from '../entities/assessment-attempt.entity';
 import { Certificate } from '../entities/certificate.entity';
 import { CollegeCourseSetting } from '../entities/college-course-setting.entity';
@@ -58,14 +62,16 @@ export class StudentService {
     @InjectRepository(CollegeCourseSetting)
     private readonly courseSettings: Repository<CollegeCourseSetting>,
     private readonly contentCache: StudentContentCacheService,
+    private readonly courseAccess: CollegeCourseAccessService,
   ) {}
 
   /**
    * Awareness Hub catalogue. FE may title the screen "Awareness Hub";
    * backend resource name remains "courses".
    *
-   * Soft hide: available courses disabled by the student's college are omitted
-   * unless the student is already enrolled (they can finish).
+   * Soft hide: available courses that are not Visible are omitted unless the
+   * student is already enrolled. Locked programmes stay listed (when Visible
+   * or enrolled) with action "locked".
    */
   async listCourses(studentId: string) {
     const student = await this.students.findOne({ where: { id: studentId } });
@@ -90,30 +96,41 @@ export class StudentService {
       settings.map((row) => [row.courseId, row]),
     );
 
-    const visible = courses.filter((course) => {
+    const listed = courses.filter((course) => {
       if (course.status !== 'available') return true;
       if (enrolledIds.has(course.id)) return true;
-      return resolveCourseEnabled(
+      return resolveCourseVisible(
         course.slug,
         settingsByCourseId.get(course.id),
       );
     });
 
     return {
-      courses: visible.map((course) => ({
-        id: course.id,
-        slug: course.slug,
-        title: course.title,
-        status: course.status,
-        lessonCount: course.plannedLessonCount,
-        estimatedMinutes: course.estimatedMinutes,
-        action:
-          course.status === 'available'
-            ? ('start_program' as const)
-            : ('coming_soon' as const),
-        enrolled: enrolledIds.has(course.id),
-        isDefault: course.slug === HIV_COURSE_SLUG,
-      })),
+      courses: listed.map((course) => {
+        const setting = settingsByCourseId.get(course.id);
+        const locked =
+          course.status === 'available' &&
+          resolveCourseLocked(course.slug, setting);
+        let action: 'start_program' | 'coming_soon' | 'locked';
+        if (course.status !== 'available') {
+          action = 'coming_soon';
+        } else if (locked) {
+          action = 'locked';
+        } else {
+          action = 'start_program';
+        }
+        return {
+          id: course.id,
+          slug: course.slug,
+          title: course.title,
+          status: course.status,
+          lessonCount: course.plannedLessonCount,
+          estimatedMinutes: course.estimatedMinutes,
+          action,
+          enrolled: enrolledIds.has(course.id),
+          isDefault: course.slug === HIV_COURSE_SLUG,
+        };
+      }),
     };
   }
 
@@ -230,6 +247,7 @@ export class StudentService {
     }
 
     const course = enrollment.course;
+    await this.courseAccess.assertLearningAllowed(studentId, course.id);
 
     // Curriculum graph is static — cache it (no lesson bodies).
     const curriculum = await this.getCourseCurriculum(course.id);
