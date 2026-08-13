@@ -14,6 +14,7 @@ import {
   buildModule,
   FIXTURE_IDS,
 } from '../testing/fixtures';
+import { CollegeCourseAccessService } from '../college/college-course-access.service';
 import { StudentContentCacheService } from './student-content-cache.service';
 import { StudentLessonsService } from './student-lessons.service';
 
@@ -24,6 +25,9 @@ describe('StudentLessonsService', () => {
   const enrollments = createMockRepository<Enrollment>();
   const lessonProgress = createMockRepository<LessonProgress>();
   const moduleProgress = createMockRepository<ModuleProgress>();
+  const courseAccess = {
+    assertLearningAllowed: jest.fn().mockResolvedValue(undefined),
+  };
   const contentCache = {
     getOrSetLessonShell: jest.fn(
       async (_slug: string, factory: () => Promise<unknown>) => factory(),
@@ -65,6 +69,7 @@ describe('StudentLessonsService', () => {
           useValue: moduleProgress,
         },
         { provide: StudentContentCacheService, useValue: contentCache },
+        { provide: CollegeCourseAccessService, useValue: courseAccess },
       ],
     }).compile();
 
@@ -353,6 +358,7 @@ describe('StudentLessonsService', () => {
             useValue: moduleProgress,
           },
           { provide: StudentContentCacheService, useValue: contentCache },
+          { provide: CollegeCourseAccessService, useValue: courseAccess },
         ],
       }).compile();
 
@@ -413,6 +419,7 @@ describe('StudentLessonsService', () => {
             useValue: moduleProgress,
           },
           { provide: StudentContentCacheService, useValue: contentCache },
+          { provide: CollegeCourseAccessService, useValue: courseAccess },
         ],
       }).compile();
 
@@ -475,6 +482,7 @@ describe('StudentLessonsService', () => {
             useValue: moduleProgress,
           },
           { provide: StudentContentCacheService, useValue: contentCache },
+          { provide: CollegeCourseAccessService, useValue: courseAccess },
         ],
       }).compile();
 
@@ -566,6 +574,7 @@ describe('StudentLessonsService', () => {
             useValue: moduleProgress,
           },
           { provide: StudentContentCacheService, useValue: contentCache },
+          { provide: CollegeCourseAccessService, useValue: courseAccess },
         ],
       }).compile();
 

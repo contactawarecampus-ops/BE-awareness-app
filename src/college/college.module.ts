@@ -24,6 +24,7 @@ import { CollegeCacheService } from './college-cache.service';
 import { CollegeController } from './college.controller';
 import { CollegeDashboardService } from './college-dashboard.service';
 import { CollegeInvitesService } from './college-invites.service';
+import { CollegeCourseAccessService } from './college-course-access.service';
 import { CollegeProgrammesService } from './college-programmes.service';
 import { CollegeReportsService } from './college-reports.service';
 import { CollegeStudentsService } from './college-students.service';
@@ -77,6 +78,7 @@ import { CollegeJwtStrategy } from './strategies/college-jwt.strategy';
     CollegeDashboardService,
     CollegeReportsService,
     CollegeProgrammesService,
+    CollegeCourseAccessService,
     CollegeJwtStrategy,
   ],
   exports: [
@@ -88,6 +90,7 @@ import { CollegeJwtStrategy } from './strategies/college-jwt.strategy';
     CollegeDashboardService,
     CollegeReportsService,
     CollegeProgrammesService,
+    CollegeCourseAccessService,
   ],
 })
 export class CollegeModule {}

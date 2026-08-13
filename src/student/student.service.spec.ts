@@ -19,6 +19,7 @@ import {
   buildDashboardGraph,
   FIXTURE_IDS,
 } from '../testing/fixtures';
+import { CollegeCourseAccessService } from '../college/college-course-access.service';
 import { StudentContentCacheService } from './student-content-cache.service';
 import { StudentService } from './student.service';
 
@@ -36,6 +37,9 @@ describe('StudentService (milestone 1 dashboard)', () => {
   const resetTokens = createMockRepository<PasswordResetToken>();
   const invitations = createMockRepository<StudentInvitation>();
   const courseSettings = createMockRepository<CollegeCourseSetting>();
+  const courseAccess = {
+    assertLearningAllowed: jest.fn().mockResolvedValue(undefined),
+  };
   const contentCache = {
     getOrSetCourseCurriculum: jest.fn(
       async (_courseId: string, factory: () => Promise<unknown>) => factory(),
@@ -96,6 +100,7 @@ describe('StudentService (milestone 1 dashboard)', () => {
           useValue: courseSettings,
         },
         { provide: StudentContentCacheService, useValue: contentCache },
+        { provide: CollegeCourseAccessService, useValue: courseAccess },
       ],
     }).compile();
 
@@ -167,7 +172,7 @@ describe('StudentService (milestone 1 dashboard)', () => {
       );
     });
 
-    it('hides available programmes disabled by the college unless already enrolled', async () => {
+    it('hides available programmes that are not Visible unless already enrolled', async () => {
       const hiv = buildCourse();
       const mental = buildCourse({
         id: 'course-2',
@@ -182,12 +187,14 @@ describe('StudentService (milestone 1 dashboard)', () => {
         {
           collegeId: FIXTURE_IDS.college,
           courseId: hiv.id,
-          enabled: false,
+          visible: false,
+          locked: false,
         } as CollegeCourseSetting,
         {
           collegeId: FIXTURE_IDS.college,
           courseId: mental.id,
-          enabled: true,
+          visible: true,
+          locked: false,
         } as CollegeCourseSetting,
       ]);
 
@@ -195,6 +202,25 @@ describe('StudentService (milestone 1 dashboard)', () => {
 
       expect(result.courses).toHaveLength(1);
       expect(result.courses[0].slug).toBe('mental-health-wellbeing');
+    });
+
+    it('marks Visible+Locked programmes as locked action', async () => {
+      const hiv = buildCourse();
+      courses.find.mockResolvedValue([hiv]);
+      enrollments.find.mockResolvedValue([]);
+      courseSettings.find.mockResolvedValue([
+        {
+          collegeId: FIXTURE_IDS.college,
+          courseId: hiv.id,
+          visible: true,
+          locked: true,
+        } as CollegeCourseSetting,
+      ]);
+
+      const result = await service.listCourses(FIXTURE_IDS.student);
+
+      expect(result.courses).toHaveLength(1);
+      expect(result.courses[0].action).toBe('locked');
     });
   });
 

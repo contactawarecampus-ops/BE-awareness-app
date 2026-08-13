@@ -1,5 +1,7 @@
 import {
   BadRequestException,
+  HttpException,
+  HttpStatus,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -8,7 +10,12 @@ import { QueryFailedError, Repository } from 'typeorm';
 import { College } from '../entities/college.entity';
 import { CollegeCourseSetting } from '../entities/college-course-setting.entity';
 import { Course } from '../entities/course.entity';
-import { resolveCourseEnabled } from './college-course-enablement';
+import { Enrollment } from '../entities/enrollment.entity';
+import {
+  resolveCourseLocked,
+  resolveCourseVisible,
+} from './college-course-enablement';
+import { UpdateCollegeProgrammeDto } from './dto/update-college-programme.dto';
 
 function isUniqueViolation(error: unknown): boolean {
   return (
@@ -27,10 +34,13 @@ export class CollegeProgrammesService {
     private readonly courses: Repository<Course>,
     @InjectRepository(CollegeCourseSetting)
     private readonly settings: Repository<CollegeCourseSetting>,
+    @InjectRepository(Enrollment)
+    private readonly enrollments: Repository<Enrollment>,
   ) {}
 
   /**
-   * Toggle list: globally available courses only, with resolved enabled flag.
+   * Toggle list: globally available courses only, with visible/locked flags.
+   * Reports stay independent of these controls.
    */
   async listProgrammes(collegeId: string) {
     const college = await this.colleges.findOne({ where: { id: collegeId } });
@@ -47,29 +57,35 @@ export class CollegeProgrammesService {
     ]);
 
     const byCourseId = new Map(rows.map((r) => [r.courseId, r]));
+    const enrolledCounts = await this.countEnrolledByCourse(
+      collegeId,
+      available.map((c) => c.id),
+    );
 
     return {
       college: { id: college.id, name: college.name },
       programmes: available.map((course) => {
         const setting = byCourseId.get(course.id);
-        return {
-          id: course.id,
-          slug: course.slug,
-          title: course.title,
-          status: course.status,
-          enabled: resolveCourseEnabled(course.slug, setting),
-          estimatedMinutes: course.estimatedMinutes,
-          lessonCount: course.plannedLessonCount,
-        };
+        return this.toProgrammeDto(
+          course,
+          setting,
+          enrolledCounts.get(course.id) ?? 0,
+        );
       }),
     };
   }
 
-  async setProgrammeEnabled(
+  async updateProgramme(
     collegeId: string,
     courseSlug: string,
-    enabled: boolean,
+    dto: UpdateCollegeProgrammeDto,
   ) {
+    if (dto.visible === undefined && dto.locked === undefined) {
+      throw new BadRequestException(
+        'Provide visible and/or locked to update the programme',
+      );
+    }
+
     const college = await this.colleges.findOne({ where: { id: collegeId } });
     if (!college) {
       throw new NotFoundException('College not found');
@@ -83,7 +99,7 @@ export class CollegeProgrammesService {
     }
     if (course.status !== 'available') {
       throw new BadRequestException(
-        'Only live (available) programmes can be enabled or disabled for students',
+        'Only live (available) programmes can be updated for students',
       );
     }
 
@@ -91,11 +107,46 @@ export class CollegeProgrammesService {
       where: { collegeId, courseId: course.id },
     });
 
+    const nextVisible =
+      dto.visible ??
+      (setting
+        ? setting.visible
+        : resolveCourseVisible(course.slug, undefined));
+    const nextLocked =
+      dto.locked ??
+      (setting ? setting.locked : resolveCourseLocked(course.slug, undefined));
+
+    const enrolledStudentCount = await this.countEnrolledForCourse(
+      collegeId,
+      course.id,
+    );
+
+    const lockingNow = nextLocked && !(setting?.locked ?? false);
+    if (
+      lockingNow &&
+      enrolledStudentCount > 0 &&
+      dto.confirmBlockEnrolled !== true
+    ) {
+      throw new HttpException(
+        {
+          statusCode: HttpStatus.CONFLICT,
+          code: 'ENROLLED_STUDENTS_WILL_BE_BLOCKED',
+          message:
+            enrolledStudentCount === 1
+              ? '1 student has already started this programme. Locking will block them from continuing.'
+              : `${enrolledStudentCount} students have already started this programme. Locking will block them from continuing.`,
+          enrolledStudentCount,
+        },
+        HttpStatus.CONFLICT,
+      );
+    }
+
     if (!setting) {
       setting = this.settings.create({
         collegeId,
         courseId: course.id,
-        enabled,
+        visible: nextVisible,
+        locked: nextLocked,
       });
       try {
         await this.settings.save(setting);
@@ -103,26 +154,72 @@ export class CollegeProgrammesService {
         if (!isUniqueViolation(error)) {
           throw error;
         }
-        // Concurrent first toggle — reload and update.
         setting = await this.settings.findOneOrFail({
           where: { collegeId, courseId: course.id },
         });
-        setting.enabled = enabled;
+        setting.visible = nextVisible;
+        setting.locked = nextLocked;
         await this.settings.save(setting);
       }
     } else {
-      setting.enabled = enabled;
+      setting.visible = nextVisible;
+      setting.locked = nextLocked;
       await this.settings.save(setting);
     }
 
+    return this.toProgrammeDto(course, setting, enrolledStudentCount);
+  }
+
+  private toProgrammeDto(
+    course: Course,
+    setting: CollegeCourseSetting | undefined,
+    enrolledStudentCount: number,
+  ) {
     return {
       id: course.id,
       slug: course.slug,
       title: course.title,
       status: course.status,
-      enabled: setting.enabled,
+      visible: resolveCourseVisible(course.slug, setting),
+      locked: resolveCourseLocked(course.slug, setting),
+      enrolledStudentCount,
       estimatedMinutes: course.estimatedMinutes,
       lessonCount: course.plannedLessonCount,
     };
+  }
+
+  private async countEnrolledForCourse(
+    collegeId: string,
+    courseId: string,
+  ): Promise<number> {
+    return this.enrollments
+      .createQueryBuilder('e')
+      .innerJoin('e.student', 's')
+      .where('e.courseId = :courseId', { courseId })
+      .andWhere('s.collegeId = :collegeId', { collegeId })
+      .getCount();
+  }
+
+  private async countEnrolledByCourse(
+    collegeId: string,
+    courseIds: string[],
+  ): Promise<Map<string, number>> {
+    const map = new Map<string, number>();
+    if (courseIds.length === 0) return map;
+
+    const rows = await this.enrollments
+      .createQueryBuilder('e')
+      .innerJoin('e.student', 's')
+      .select('e.courseId', 'courseId')
+      .addSelect('COUNT(*)', 'count')
+      .where('e.courseId IN (:...courseIds)', { courseIds })
+      .andWhere('s.collegeId = :collegeId', { collegeId })
+      .groupBy('e.courseId')
+      .getRawMany<{ courseId: string; count: string }>();
+
+    for (const row of rows) {
+      map.set(row.courseId, Number(row.count) || 0);
+    }
+    return map;
   }
 }

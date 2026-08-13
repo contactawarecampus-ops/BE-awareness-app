@@ -7,6 +7,7 @@ import { CollegeAnalyticsService } from '../src/college/college-analytics.servic
 import { CollegeController } from '../src/college/college.controller';
 import { CollegeDashboardService } from '../src/college/college-dashboard.service';
 import { CollegeInvitesService } from '../src/college/college-invites.service';
+import { CollegeProgrammesService } from '../src/college/college-programmes.service';
 import { CollegeReportsService } from '../src/college/college-reports.service';
 import { CollegeStudentsService } from '../src/college/college-students.service';
 import { CollegeJwtAuthGuard } from '../src/college/guards/college-jwt-auth.guard';
@@ -58,6 +59,13 @@ describe('College invite upload jobs API (e2e)', () => {
           useValue: {
             listProgrammes: jest.fn(),
             getProgrammeReport: jest.fn(),
+          },
+        },
+        {
+          provide: CollegeProgrammesService,
+          useValue: {
+            listProgrammes: jest.fn(),
+            updateProgramme: jest.fn(),
           },
         },
       ],

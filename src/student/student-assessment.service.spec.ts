@@ -24,6 +24,7 @@ import {
   buildStudent,
   FIXTURE_IDS,
 } from '../testing/fixtures';
+import { CollegeCourseAccessService } from '../college/college-course-access.service';
 import { StudentAssessmentService } from './student-assessment.service';
 
 describe('StudentAssessmentService', () => {
@@ -36,6 +37,9 @@ describe('StudentAssessmentService', () => {
   const attempts = createMockRepository<AssessmentAttempt>();
   const certificates = createMockRepository<Certificate>();
   const dataSource = { transaction: jest.fn() };
+  const courseAccess = {
+    assertLearningAllowed: jest.fn().mockResolvedValue(undefined),
+  };
 
   let service: StudentAssessmentService;
 
@@ -107,6 +111,7 @@ describe('StudentAssessmentService', () => {
           useValue: attempts,
         },
         { provide: getRepositoryToken(Certificate), useValue: certificates },
+        { provide: CollegeCourseAccessService, useValue: courseAccess },
       ],
     }).compile();
 
