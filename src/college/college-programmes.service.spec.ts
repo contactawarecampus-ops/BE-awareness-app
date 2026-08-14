@@ -54,7 +54,7 @@ describe('CollegeProgrammesService', () => {
   });
 
   describe('listProgrammes', () => {
-    it('returns available programmes with default HIV visible', async () => {
+    it('returns the full catalogue with live programmes configurable', async () => {
       colleges.findOne.mockResolvedValue(buildCollege());
       courses.find.mockResolvedValue([
         buildCourse(),
@@ -62,7 +62,7 @@ describe('CollegeProgrammesService', () => {
           id: 'course-2',
           slug: 'mental-health-wellbeing',
           title: 'Mental Health',
-          status: 'available',
+          status: 'coming_soon',
           sortOrder: 2,
         }),
       ]);
@@ -75,12 +75,15 @@ describe('CollegeProgrammesService', () => {
           slug: 'hiv-sexual-health',
           visible: true,
           locked: false,
+          configurable: true,
           enrolledStudentCount: 0,
         }),
         expect.objectContaining({
           slug: 'mental-health-wellbeing',
+          status: 'coming_soon',
           visible: false,
-          locked: false,
+          locked: true,
+          configurable: false,
         }),
       ]);
     });
