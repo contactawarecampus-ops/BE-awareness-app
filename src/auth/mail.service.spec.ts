@@ -46,7 +46,7 @@ describe('MailService.sendCollegeRegistrationEmails', () => {
       RESEND_API_KEY: 're_test_key',
       EMAIL_FROM: 'AwareCampus <noreply@awarecampus.com>',
       APP_URL: 'https://www.awarecampus.com',
-      COLLEGE_REGISTRATION_NOTIFY_TO: 'richardnova1999@gmail.com',
+      COLLEGE_REGISTRATION_NOTIFY_TO: 'contact.awarecampus@gmail.com',
       ...env,
     };
     const config = {
@@ -77,7 +77,7 @@ describe('MailService.sendCollegeRegistrationEmails', () => {
     expect(sendMock).toHaveBeenNthCalledWith(
       1,
       expect.objectContaining({
-        to: 'richardnova1999@gmail.com',
+        to: 'contact.awarecampus@gmail.com',
         subject: expect.stringContaining('Pilot College'),
       }),
     );
@@ -86,6 +86,57 @@ describe('MailService.sendCollegeRegistrationEmails', () => {
       expect.objectContaining({
         to: 'dean@pilot.edu',
         subject: expect.stringContaining('registration'),
+      }),
+    );
+  });
+});
+
+describe('MailService.sendContactMessage', () => {
+  const originalEnv = process.env.NODE_ENV;
+  let sendMock: jest.Mock;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    sendMock = jest.fn().mockResolvedValue({ error: null });
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { Resend } = require('resend') as {
+      Resend: jest.Mock;
+    };
+    Resend.mockImplementation(() => ({
+      emails: { send: sendMock },
+    }));
+    jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    process.env.NODE_ENV = originalEnv;
+  });
+
+  it('sends the contact form to the ops inbox with reply-to', async () => {
+    process.env.NODE_ENV = 'production';
+    const values: Record<string, string | undefined> = {
+      RESEND_API_KEY: 're_test_key',
+      EMAIL_FROM: 'AwareCampus <noreply@awarecampus.com>',
+      APP_URL: 'https://www.awarecampus.com',
+      COLLEGE_REGISTRATION_NOTIFY_TO: 'contact.awarecampus@gmail.com',
+    };
+    const config = {
+      get: jest.fn((key: string) => values[key]),
+    } as unknown as ConfigService;
+    const mail = new MailService(config);
+
+    await mail.sendContactMessage({
+      name: 'Priya',
+      email: 'priya@college.edu',
+      college: 'Demo College',
+      message: 'Can we start a pilot this term?',
+    });
+
+    expect(sendMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: 'contact.awarecampus@gmail.com',
+        replyTo: 'priya@college.edu',
+        subject: expect.stringContaining('Priya'),
       }),
     );
   });

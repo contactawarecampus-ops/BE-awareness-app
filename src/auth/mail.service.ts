@@ -6,6 +6,10 @@ import {
   collegeRegistrationNotifyEmail,
   type CollegeRegistrationDetails,
 } from './email/college-registration.template';
+import {
+  contactMessageNotifyEmail,
+  type ContactMessageDetails,
+} from './email/contact.template';
 import { passwordResetEmail } from './email/password-reset.template';
 import {
   staffPasswordResetEmail,
@@ -13,7 +17,7 @@ import {
 } from './email/staff-credentials.template';
 import { studentInviteEmail } from './email/student-invite.template';
 
-const DEFAULT_REGISTRATION_NOTIFY_TO = 'richardnova1999@gmail.com';
+const DEFAULT_REGISTRATION_NOTIFY_TO = 'contact.awarecampus@gmail.com';
 
 /**
  * Transactional mail via Resend (https://resend.com).
@@ -185,6 +189,19 @@ export class MailService {
     });
   }
 
+  /** Contact form → ops inbox. Sends whenever Resend is configured. */
+  async sendContactMessage(details: ContactMessageDetails): Promise<void> {
+    const notify = contactMessageNotifyEmail(this.appUrl, details);
+    await this.dispatch({
+      to: this.registrationNotifyTo,
+      subject: notify.subject,
+      text: notify.text,
+      html: notify.html,
+      stubLabel: 'Contact form',
+      replyTo: details.email,
+    });
+  }
+
   private async dispatch(params: {
     to: string;
     subject: string;
@@ -194,6 +211,7 @@ export class MailService {
     stubToken?: string;
     stubUrl?: string;
     forceLogOnly?: boolean;
+    replyTo?: string;
   }): Promise<void> {
     if (!this.resend || params.forceLogOnly) {
       const mode = params.forceLogOnly ? 'log-only' : 'stub';
@@ -219,6 +237,7 @@ export class MailService {
     const { error } = await this.resend.emails.send({
       from: this.from,
       to: params.to,
+      ...(params.replyTo ? { replyTo: params.replyTo } : {}),
       subject: params.subject,
       text: params.text,
       html: params.html,
