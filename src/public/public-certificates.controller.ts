@@ -1,4 +1,5 @@
 import { Controller, Get, NotFoundException, Param } from '@nestjs/common';
+import { ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -8,6 +9,7 @@ import { Student } from '../entities/student.entity';
 
 const CODE_PATTERN = /^AC-\d{4}-\d{6,8}$/i;
 
+@ApiTags('public')
 @Controller('public/certificates')
 export class PublicCertificatesController {
   constructor(
@@ -21,6 +23,14 @@ export class PublicCertificatesController {
 
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
   @Get(':code')
+  @ApiOperation({
+    summary: 'Verify a certificate code (public)',
+    description: 'Code format: AC-YYYY-######. Never exposes assessment score.',
+  })
+  @ApiParam({
+    name: 'code',
+    description: 'Certificate code, e.g. AC-2026-000123',
+  })
   async verify(@Param('code') codeParam: string) {
     const code = codeParam.trim().toUpperCase();
     if (!CODE_PATTERN.test(code)) {

@@ -7,6 +7,7 @@ NestJS backend for the AwareCampus student awareness programme platform.
 - NestJS 11
 - TypeORM + PostgreSQL
 - `@nestjs/config` for env
+- OpenAPI / Swagger UI (`@nestjs/swagger`)
 
 ## Setup
 
@@ -17,7 +18,29 @@ npm install
 npm run start:dev
 ```
 
-## Test routes
+Default port: **3001** (see `.env`).
+
+## Swagger / OpenAPI (for Nilanchal & new BE engineers)
+
+Interactive docs (request schemas, Try it out, Bearer auth):
+
+**http://localhost:3001/api/docs**
+
+Enabled automatically when `NODE_ENV !== production`. To force-enable (e.g. staging):
+
+```bash
+SWAGGER_ENABLED=true
+```
+
+### Quick start in Swagger
+
+1. **Student path:** `POST /api/auth/login` → copy `accessToken` → Authorize with **student-jwt**.
+2. **College staff path:** `POST /api/college/auth/login` → Authorize with **college-jwt**.
+3. Student and staff tokens look alike (`Authorization: Bearer …`) but are **not interchangeable**.
+
+Tags: `health`, `auth`, `student`, `college`, `contact`, `public`.
+
+## Sample routes
 
 | Method | Path | Description |
 | --- | --- | --- |
@@ -29,8 +52,7 @@ npm run start:dev
 | `GET` | `/api/student/courses` | Awareness Hub catalogue (courses) |
 | `GET` | `/api/student/lessons/:slug` | Lesson content + module nav (JWT) |
 | `POST` | `/api/student/lessons/:slug/complete` | Complete lesson + unlock next (JWT) |
-
-Default port: **3001** (see `.env`).
+| `POST` | `/api/contact` | Public contact form |
 
 ## Tests
 
