@@ -17,7 +17,7 @@ import {
 } from './email/staff-credentials.template';
 import { studentInviteEmail } from './email/student-invite.template';
 
-const DEFAULT_REGISTRATION_NOTIFY_TO = 'contact.awarecampus@gmail.com';
+const OPS_INBOX = 'contact.awarecampus@gmail.com';
 
 /**
  * Transactional mail via Resend (https://resend.com).
@@ -30,7 +30,6 @@ export class MailService {
   private readonly resend: Resend | null;
   private readonly from: string;
   private readonly appUrl: string;
-  private readonly registrationNotifyTo: string;
 
   constructor(private readonly config: ConfigService) {
     const apiKey = this.config.get<string>('RESEND_API_KEY')?.trim();
@@ -43,9 +42,6 @@ export class MailService {
       this.config.get<string>('FRONTEND_URL') ||
       'http://localhost:3000'
     ).replace(/\/$/, '');
-    this.registrationNotifyTo =
-      this.config.get<string>('COLLEGE_REGISTRATION_NOTIFY_TO')?.trim() ||
-      DEFAULT_REGISTRATION_NOTIFY_TO;
   }
 
   /** Registration notify/ack emails are production-only. */
@@ -165,14 +161,14 @@ export class MailService {
   ): Promise<void> {
     if (!this.isProduction()) {
       this.logger.log(
-        `College registration emails skipped (non-production) → notify=${this.registrationNotifyTo} ack=${details.workEmail}`,
+        `College registration emails skipped (non-production) → notify=${OPS_INBOX} ack=${details.workEmail}`,
       );
       return;
     }
 
     const notify = collegeRegistrationNotifyEmail(this.appUrl, details);
     await this.dispatch({
-      to: this.registrationNotifyTo,
+      to: OPS_INBOX,
       subject: notify.subject,
       text: notify.text,
       html: notify.html,
@@ -193,7 +189,7 @@ export class MailService {
   async sendContactMessage(details: ContactMessageDetails): Promise<void> {
     const notify = contactMessageNotifyEmail(this.appUrl, details);
     await this.dispatch({
-      to: this.registrationNotifyTo,
+      to: OPS_INBOX,
       subject: notify.subject,
       text: notify.text,
       html: notify.html,

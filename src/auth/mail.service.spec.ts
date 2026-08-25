@@ -46,7 +46,6 @@ describe('MailService.sendCollegeRegistrationEmails', () => {
       RESEND_API_KEY: 're_test_key',
       EMAIL_FROM: 'AwareCampus <noreply@awarecampus.com>',
       APP_URL: 'https://www.awarecampus.com',
-      COLLEGE_REGISTRATION_NOTIFY_TO: 'contact.awarecampus@gmail.com',
       ...env,
     };
     const config = {
@@ -118,7 +117,7 @@ describe('MailService.sendContactMessage', () => {
       RESEND_API_KEY: 're_test_key',
       EMAIL_FROM: 'AwareCampus <noreply@awarecampus.com>',
       APP_URL: 'https://www.awarecampus.com',
-      COLLEGE_REGISTRATION_NOTIFY_TO: 'contact.awarecampus@gmail.com',
+      COLLEGE_REGISTRATION_NOTIFY_TO: 'someone-else@example.com',
     };
     const config = {
       get: jest.fn((key: string) => values[key]),
