@@ -6,6 +6,10 @@ import {
   collegeRegistrationNotifyEmail,
   type CollegeRegistrationDetails,
 } from './email/college-registration.template';
+import {
+  contactMessageNotifyEmail,
+  type ContactMessageDetails,
+} from './email/contact.template';
 import { passwordResetEmail } from './email/password-reset.template';
 import {
   staffPasswordResetEmail,
@@ -13,7 +17,7 @@ import {
 } from './email/staff-credentials.template';
 import { studentInviteEmail } from './email/student-invite.template';
 
-const DEFAULT_REGISTRATION_NOTIFY_TO = 'richardnova1999@gmail.com';
+const OPS_INBOX = 'contact.awarecampus@gmail.com';
 
 /**
  * Transactional mail via Resend (https://resend.com).
@@ -26,7 +30,6 @@ export class MailService {
   private readonly resend: Resend | null;
   private readonly from: string;
   private readonly appUrl: string;
-  private readonly registrationNotifyTo: string;
 
   constructor(private readonly config: ConfigService) {
     const apiKey = this.config.get<string>('RESEND_API_KEY')?.trim();
@@ -39,9 +42,6 @@ export class MailService {
       this.config.get<string>('FRONTEND_URL') ||
       'http://localhost:3000'
     ).replace(/\/$/, '');
-    this.registrationNotifyTo =
-      this.config.get<string>('COLLEGE_REGISTRATION_NOTIFY_TO')?.trim() ||
-      DEFAULT_REGISTRATION_NOTIFY_TO;
   }
 
   /** Registration notify/ack emails are production-only. */
@@ -161,14 +161,14 @@ export class MailService {
   ): Promise<void> {
     if (!this.isProduction()) {
       this.logger.log(
-        `College registration emails skipped (non-production) → notify=${this.registrationNotifyTo} ack=${details.workEmail}`,
+        `College registration emails skipped (non-production) → notify=${OPS_INBOX} ack=${details.workEmail}`,
       );
       return;
     }
 
     const notify = collegeRegistrationNotifyEmail(this.appUrl, details);
     await this.dispatch({
-      to: this.registrationNotifyTo,
+      to: OPS_INBOX,
       subject: notify.subject,
       text: notify.text,
       html: notify.html,
@@ -185,6 +185,19 @@ export class MailService {
     });
   }
 
+  /** Contact form → ops inbox. Sends whenever Resend is configured. */
+  async sendContactMessage(details: ContactMessageDetails): Promise<void> {
+    const notify = contactMessageNotifyEmail(this.appUrl, details);
+    await this.dispatch({
+      to: OPS_INBOX,
+      subject: notify.subject,
+      text: notify.text,
+      html: notify.html,
+      stubLabel: 'Contact form',
+      replyTo: details.email,
+    });
+  }
+
   private async dispatch(params: {
     to: string;
     subject: string;
@@ -194,6 +207,7 @@ export class MailService {
     stubToken?: string;
     stubUrl?: string;
     forceLogOnly?: boolean;
+    replyTo?: string;
   }): Promise<void> {
     if (!this.resend || params.forceLogOnly) {
       const mode = params.forceLogOnly ? 'log-only' : 'stub';
@@ -219,6 +233,7 @@ export class MailService {
     const { error } = await this.resend.emails.send({
       from: this.from,
       to: params.to,
+      ...(params.replyTo ? { replyTo: params.replyTo } : {}),
       subject: params.subject,
       text: params.text,
       html: params.html,

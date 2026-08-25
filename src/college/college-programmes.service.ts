@@ -39,7 +39,8 @@ export class CollegeProgrammesService {
   ) {}
 
   /**
-   * Toggle list: globally available courses only, with visible/locked flags.
+   * Lists every catalogue programme for college admins.
+   * Visible/Locked only apply once a programme is globally available.
    * Reports stay independent of these controls.
    */
   async listProgrammes(collegeId: string) {
@@ -48,9 +49,8 @@ export class CollegeProgrammesService {
       throw new NotFoundException('College not found');
     }
 
-    const [available, rows] = await Promise.all([
+    const [catalogue, rows] = await Promise.all([
       this.courses.find({
-        where: { status: 'available' },
         order: { sortOrder: 'ASC' },
       }),
       this.settings.find({ where: { collegeId } }),
@@ -59,12 +59,12 @@ export class CollegeProgrammesService {
     const byCourseId = new Map(rows.map((r) => [r.courseId, r]));
     const enrolledCounts = await this.countEnrolledByCourse(
       collegeId,
-      available.map((c) => c.id),
+      catalogue.map((c) => c.id),
     );
 
     return {
       college: { id: college.id, name: college.name },
-      programmes: available.map((course) => {
+      programmes: catalogue.map((course) => {
         const setting = byCourseId.get(course.id);
         return this.toProgrammeDto(
           course,
@@ -175,13 +175,16 @@ export class CollegeProgrammesService {
     setting: CollegeCourseSetting | undefined,
     enrolledStudentCount: number,
   ) {
+    const live = course.status === 'available';
     return {
       id: course.id,
       slug: course.slug,
       title: course.title,
       status: course.status,
-      visible: resolveCourseVisible(course.slug, setting),
-      locked: resolveCourseLocked(course.slug, setting),
+      /** College can change Visible/Locked only for live programmes. */
+      configurable: live,
+      visible: live ? resolveCourseVisible(course.slug, setting) : false,
+      locked: live ? resolveCourseLocked(course.slug, setting) : true,
       enrolledStudentCount,
       estimatedMinutes: course.estimatedMinutes,
       lessonCount: course.plannedLessonCount,
