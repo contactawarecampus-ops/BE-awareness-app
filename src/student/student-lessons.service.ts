@@ -89,8 +89,7 @@ export class StudentLessonsService {
         minutes: shell.lesson.minutes,
         status,
         progressPercent: ownProgress?.progressPercent ?? 0,
-        minutesRemaining:
-          ownProgress?.minutesRemaining ?? shell.lesson.minutes,
+        minutesRemaining: ownProgress?.minutesRemaining ?? shell.lesson.minutes,
         body: shell.lesson.body ?? [],
         callout: shell.lesson.callout
           ? { title: 'Worth remembering', body: shell.lesson.callout }

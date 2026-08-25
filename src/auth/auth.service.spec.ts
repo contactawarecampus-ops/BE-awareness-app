@@ -123,7 +123,7 @@ describe('AuthService (auth + onboarding)', () => {
         .mockResolvedValueOnce({
           id: 'new-student',
           collegeId: indie.id,
-        } as Student); // enrollInDefaultCourse
+        }); // enrollInDefaultCourse
       (bcrypt.hash as jest.Mock).mockResolvedValue('hashed');
       students.create.mockImplementation((v) => v);
       students.save.mockImplementation(async (v) => ({
