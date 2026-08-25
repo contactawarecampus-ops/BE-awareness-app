@@ -54,6 +54,15 @@ Tags: `health`, `auth`, `student`, `college`, `contact`, `public`.
 | `POST` | `/api/student/lessons/:slug/complete` | Complete lesson + unlock next (JWT) |
 | `POST` | `/api/contact` | Public contact form |
 
+## Lint (required before push)
+
+```bash
+npm run lint:check   # fail on ESLint issues (no auto-fix)
+npm run lint         # auto-fix what ESLint can
+```
+
+Husky runs `npm run lint:check` on **every `git push`**. Fix lint errors before pushing.
+
 ## Tests
 
 ```bash
