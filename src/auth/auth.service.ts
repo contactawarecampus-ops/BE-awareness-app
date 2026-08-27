@@ -346,9 +346,7 @@ export class AuthService {
     );
 
     const course =
-      startable.find((c) => c.slug === HIV_COURSE_SLUG) ??
-      startable[0] ??
-      null;
+      startable.find((c) => c.slug === HIV_COURSE_SLUG) ?? startable[0] ?? null;
 
     if (!course) {
       return;

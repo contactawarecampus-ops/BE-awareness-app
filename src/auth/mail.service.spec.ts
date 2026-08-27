@@ -33,7 +33,9 @@ describe('MailService.sendCollegeRegistrationEmails', () => {
     Resend.mockImplementation(() => ({
       emails: { send: sendMock },
     }));
-    logSpy = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+    logSpy = jest
+      .spyOn(Logger.prototype, 'log')
+      .mockImplementation(() => undefined);
   });
 
   afterEach(() => {

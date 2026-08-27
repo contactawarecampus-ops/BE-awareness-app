@@ -1,4 +1,5 @@
 import { Controller, Get, NotFoundException, Param } from '@nestjs/common';
+import { ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -12,6 +13,7 @@ import { Course } from '../entities/course.entity';
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/i;
 
+@ApiTags('public')
 @Controller('public/outcome-reports')
 export class PublicOutcomeReportsController {
   constructor(
@@ -28,6 +30,13 @@ export class PublicOutcomeReportsController {
    */
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
   @Get(':reportId/:courseSlug')
+  @ApiOperation({
+    summary: 'Verify an outcome report ID (public)',
+    description:
+      'Confirms institution + programme only — does not republish live metrics.',
+  })
+  @ApiParam({ name: 'reportId', description: 'AwareCampus report ID' })
+  @ApiParam({ name: 'courseSlug', description: 'Programme slug' })
   async verify(
     @Param('reportId') reportIdParam: string,
     @Param('courseSlug') courseSlugParam: string,

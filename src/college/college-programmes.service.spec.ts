@@ -10,11 +10,7 @@ import { College } from '../entities/college.entity';
 import { CollegeCourseSetting } from '../entities/college-course-setting.entity';
 import { Course } from '../entities/course.entity';
 import { Enrollment } from '../entities/enrollment.entity';
-import {
-  buildCollege,
-  buildCourse,
-  FIXTURE_IDS,
-} from '../testing/fixtures';
+import { buildCollege, buildCourse, FIXTURE_IDS } from '../testing/fixtures';
 import { CollegeProgrammesService } from './college-programmes.service';
 
 describe('CollegeProgrammesService', () => {
@@ -128,7 +124,7 @@ describe('CollegeProgrammesService', () => {
         courseId: FIXTURE_IDS.course,
         visible: true,
         locked: false,
-      } as CollegeCourseSetting);
+      });
       const qb = enrollments.createQueryBuilder();
       qb.getCount.mockResolvedValue(3);
 
@@ -181,9 +177,13 @@ describe('CollegeProgrammesService', () => {
       );
 
       await expect(
-        service.updateProgramme(FIXTURE_IDS.college, 'mental-health-wellbeing', {
-          visible: true,
-        }),
+        service.updateProgramme(
+          FIXTURE_IDS.college,
+          'mental-health-wellbeing',
+          {
+            visible: true,
+          },
+        ),
       ).rejects.toBeInstanceOf(BadRequestException);
     });
   });
