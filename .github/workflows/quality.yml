@@ -1,0 +1,38 @@
+name: Quality gates
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [chore/quality-gates, 'feat/**', 'fix/**', 'chore/**']
+
+concurrency:
+  group: be-quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-build-test:
+    name: Lint · build · unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Secretlint (tracked sources)
+        run: npx secretlint "src/**/*" "test/**/*" "scripts/**/*" "*.md" ".env.example"
+      - run: npm run lint:check
+      - run: npm run build
+      - run: npm test -- --runInBand
+      - name: Production dependency audit (high+)
+        run: npm run audit:prod
+
+  # P1: Nest e2e needs Postgres — enable when CI services are wired.
+  # e2e:
+  #   needs: lint-build-test
+  #   runs-on: ubuntu-latest
+  #   services:
+  #     postgres: ...

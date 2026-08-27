@@ -46,7 +46,8 @@ export function contactMessageNotifyEmail(
       <p style="margin:0 0 14px;">Someone submitted the AwareCampus contact form.</p>
       ${rowsHtml}
     `,
-    footerNote: 'Reply directly to the sender email. This alert is for the AwareCampus inbox.',
+    footerNote:
+      'Reply directly to the sender email. This alert is for the AwareCampus inbox.',
   });
 
   return {

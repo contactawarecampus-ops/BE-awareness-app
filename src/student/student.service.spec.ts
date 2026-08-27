@@ -59,7 +59,7 @@ describe('StudentService (milestone 1 dashboard)', () => {
     students.findOne.mockResolvedValue({
       id: FIXTURE_IDS.student,
       collegeId: FIXTURE_IDS.college,
-    } as Student);
+    });
     contentCache.getOrSetCourseCurriculum.mockImplementation(
       async (_courseId: string, factory: () => Promise<unknown>) => factory(),
     );

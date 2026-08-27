@@ -32,6 +32,31 @@ npm run start:dev
 
 Default port: **3001** (see `.env`).
 
+## Quality gates (production)
+
+AwareCampus is live — every push/PR must stay green.
+
+| When | What |
+| --- | --- |
+| **Pre-commit** (Husky) | Secret scan + lint-staged (ESLint/Prettier on staged `.ts`) |
+| **Pre-push** (Husky) | `lint:check` + `nest build` + unit tests |
+| **PR CI** (GitHub Actions) | Secretlint + lint + build + unit + `npm audit` (prod, high+) |
+
+```bash
+npm run lint:check
+npm run quality:prepush   # same suite as pre-push
+npm run secrets:check     # staged-file secret scan
+```
+
+After `npm install`, Husky hooks install via `prepare`. Do not use `--no-verify` to skip gates on production work.
+
+### Onboarding (Nilanchal & new BE engineers)
+
+1. `cp .env.example .env` → Postgres → `npm install` → `npm run start:dev`
+2. Open Swagger when available on your branch: `http://localhost:3001/api/docs`
+3. Before push: hooks run automatically; if something fails, fix it — CI will re-check on the PR
+4. Ship via feature branch → PR → required checks → merge to `main` (never push `main` directly)
+
 ## Tests
 
 ```bash
