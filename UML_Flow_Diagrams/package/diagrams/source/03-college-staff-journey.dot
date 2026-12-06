@@ -1,0 +1,42 @@
+digraph G {
+
+graph [bgcolor="white", pad="0.28", nodesep="0.42", ranksep="0.58", splines="ortho", fontname="DejaVu Sans", fontsize=18, labelloc="t", labeljust="l", color="#CBD5E1"];
+node [fontname="DejaVu Sans", fontsize=10, color="#64748B", penwidth=1.15, style="rounded,filled", fillcolor="#F8FAFC", fontcolor="#0F172A", margin="0.16,0.10"];
+edge [fontname="DejaVu Sans", fontsize=9, color="#64748B", fontcolor="#334155", penwidth=1.1, arrowsize=0.75];
+
+
+label=<<B>03 · College staff journey and invitation workflow</B><BR/><FONT POINT-SIZE="10" COLOR="#475569">Current pilot activation and college console functionality</FONT>>;
+rankdir=TB;
+reg [label="College contact submits pilot registration\nPOST /college/register", fillcolor="#EEF2FF", color="#526FA8"];
+inactive [label="College created inactive\nInitial CollegeStaff contact created with no password", fillcolor="#F8FAFC"];
+ops [label="Operator runs activate-college CLI\nactivates college + dispatches set-password token/email", fillcolor="#FFF7ED", color="#C26B29"];
+setpw [label="Staff sets password\npassword reset/set-password token flow", fillcolor="#EEF2FF", color="#526FA8"];
+login [label="College Staff logs in\nemail + password", fillcolor="#EEF2FF", color="#526FA8"];
+auth [label="College JWT / college session cookie\ncollegeId-bound identity; role = college_staff", fillcolor="#DBEAFE", color="#526FA8"];
+console [label="College console", shape=oval, fillcolor="#DBEAFE", color="#526FA8", penwidth=1.5];
+subgraph cluster_console {
+ label="College console actions (all behind CollegeJwtAuthGuard)"; style="rounded"; color="#93A9D6";
+ dashboard [label="Overview / dashboard"];
+ students [label="List students"];
+ analytics [label="Analytics"];
+ programme [label="View / set programme Visible or Locked"];
+ reports [label="List and view programme reports"];
+ invitations [label="Upload · list · resend invitations"];
+}
+job [label="Create invite upload job\nPOST /college/invitations/jobs", fillcolor="#EEF2FF", color="#526FA8"];
+process [label="NestJS CollegeInvitesService processes rows\nin the running API process", fillcolor="#FFF7ED", color="#C26B29"];
+rows [label="Validate / classify each row\ncreate or update invitation records", fillcolor="#F8FAFC"];
+email [label="Invitation email with token link", fillcolor="#F0FDF4", color="#2F8066"];
+poll [label="Staff polls job status / lists invites\nGET active or jobId / GET invitations", fillcolor="#EEF2FF", color="#526FA8"];
+student [label="Student opens invite link\npublic preview → accept + set password", fillcolor="#E7F5EF", color="#2F8066"];
+created [label="Student account created/linked\ninvite consumed · default course enrolment\nstudent authenticated", fillcolor="#DCFCE7", color="#2F8066"];
+reg -> inactive -> ops -> setpw -> login -> auth -> console;
+console -> dashboard;
+console -> students;
+console -> analytics;
+console -> programme;
+console -> reports;
+console -> invitations -> job -> process -> rows -> email -> student -> created;
+process -> poll [style=dashed, label="job status is persisted"];
+
+}

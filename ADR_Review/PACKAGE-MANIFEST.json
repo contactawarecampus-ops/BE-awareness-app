@@ -1,0 +1,35 @@
+{
+  "review_date": "2026-12-06",
+  "source_archives": [
+    {
+      "filename": "BE-Hiv-awareness-app-main(1).zip",
+      "sha256": "22a6a8a5c6cf5936c6e2ae5669c9af19362feca720a7dd98d64ff925aafe12b0"
+    },
+    {
+      "filename": "FE-Hiv-awareness-app-main.zip",
+      "sha256": "69bfcc547b49ceed8055a2afda775bfb467cb3058d9b57a993124fdfeece1a65"
+    }
+  ],
+  "adr_count": 14,
+  "files": [
+    "ARCHITECTURE-SNAPSHOT.md",
+    "README.md",
+    "REVIEW-NOTES.md",
+    "SOURCES.md",
+    "docs/decisions/0001-separate-web-frontend-and-api.md",
+    "docs/decisions/0002-use-nestjs-modular-monolith.md",
+    "docs/decisions/0003-use-postgresql-and-typeorm.md",
+    "docs/decisions/0004-use-nextjs-server-side-bff.md",
+    "docs/decisions/0005-separate-student-and-college-auth-domains.md",
+    "docs/decisions/0006-enforce-college-tenant-scope-in-the-api.md",
+    "docs/decisions/0007-use-versioned-database-migrations-in-production.md",
+    "docs/decisions/0008-keep-learning-state-and-assessment-server-authoritative.md",
+    "docs/decisions/0009-minimize-identity-in-student-questions.md",
+    "docs/decisions/0010-use-process-local-caching-for-the-current-stage.md",
+    "docs/decisions/0011-track-invitation-imports-as-database-jobs.md",
+    "docs/decisions/0012-centralize-transactional-email-delivery.md",
+    "docs/decisions/0013-apply-layered-api-security-controls.md",
+    "docs/decisions/0014-use-layered-automated-testing-and-quality-gates.md",
+    "docs/decisions/adr-template.md"
+  ]
+}

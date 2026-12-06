@@ -1,0 +1,27 @@
+flowchart LR
+  Student((Student))
+  Staff((College Staff))
+  Visitor((Public Visitor))
+  subgraph App["AwareCampus application"]
+    U1([Register / log in])
+    U2([Privacy and language onboarding])
+    U3([Dashboard and course catalogue])
+    U4([Access lessons and save progress])
+    U5([Submit final assessment])
+    U6([View earned certificates])
+    U7([Profile, preferences and data controls])
+    U8([Resources, FAQ and anonymous question])
+    U9([Register college pilot])
+    U10([Staff login and password reset])
+    U11([Dashboard, student list and analytics])
+    U12([Invitation upload, list and resend])
+    U13([Set programme Visible / Locked])
+    U14([View programme reports])
+    U15([Browse public pages and contact])
+    U16([Verify certificate code])
+    U17([Verify outcome report ID])
+  end
+  Student --- U1 & U2 & U3 & U4 & U5 & U6 & U7 & U8
+  Public --- U9
+  Staff --- U10 & U11 & U12 & U13 & U14
+  Visitor --- U15 & U16 & U17

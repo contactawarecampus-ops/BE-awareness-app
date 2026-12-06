@@ -1,0 +1,14 @@
+classDiagram
+ class College { UUID id; string name; boolean active; boolean isIndependentPool }
+ class CollegeStaff { UUID id; string email; string passwordHash; UUID collegeId }
+ class Student { UUID id; string email; string passwordHash; UUID collegeId; string language }
+ class StudentInvitation { UUID id; string email; string tokenHash; datetime expiresAt; datetime usedAt; UUID collegeId }
+ class InviteUploadJob { UUID id; string status; int total; int processed; UUID collegeId }
+ class Course { UUID id; string slug; string status }
+ class CollegeCourseSetting { UUID collegeId; UUID courseId; boolean visible; boolean locked }
+ College "1" --> "0..*" CollegeStaff
+ College "1" --> "0..*" Student
+ College "1" --> "0..*" StudentInvitation
+ College "1" --> "0..*" InviteUploadJob
+ College "1" --> "0..*" CollegeCourseSetting
+ Course "1" --> "0..*" CollegeCourseSetting

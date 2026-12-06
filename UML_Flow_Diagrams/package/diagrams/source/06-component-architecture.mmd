@@ -1,0 +1,19 @@
+flowchart LR
+  User[Browser: Student / College Staff] --> UI[Next.js App Router UI]
+  UI --> MW[Middleware: route gating and redirects]
+  MW --> Cookies[HTTP-only student / college session cookies]
+  UI --> BFF[Next.js API routes / BFF: validation, cookie operations, backend proxy]
+  BFF --> API[NestJS Controllers / shared API]
+  API --> Guards[Passport JWT guards: Student JWT and College JWT]
+  API --> Auth[AuthModule]
+  API --> College[CollegeModule: staff, invitations, analytics, programmes, reports]
+  API --> Student[StudentModule: profile, courses, lessons, assessment, certificates]
+  API --> Public[PublicModule: verification and contact]
+  API --> Seed[SeedModule]
+  Auth --> DB[(PostgreSQL / TypeORM)]
+  College --> DB
+  Student --> DB
+  Public --> DB
+  Auth --> Mail[MailService]
+  College --> Mail
+  Mail --> Provider[Configured email transport]

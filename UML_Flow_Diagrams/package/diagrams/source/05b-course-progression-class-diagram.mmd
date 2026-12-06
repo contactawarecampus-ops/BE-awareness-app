@@ -1,0 +1,16 @@
+classDiagram
+ class Student { UUID id; string email }
+ class Enrollment { UUID studentId; UUID courseId; datetime enrolledAt }
+ class Course { UUID id; string slug; string status }
+ class CourseModule { UUID id; string slug; int number; UUID courseId }
+ class Lesson { UUID id; string slug; string kind; int sortOrder; UUID moduleId }
+ class LessonProgress { UUID studentId; UUID lessonId; string status; int progressPercent }
+ class ModuleProgress { UUID studentId; UUID moduleId; string status; int lessonsDone }
+ Student "1" --> "0..*" Enrollment
+ Course "1" --> "0..*" Enrollment
+ Course "1" --> "0..*" CourseModule
+ CourseModule "1" --> "0..*" Lesson
+ Student "1" --> "0..*" LessonProgress
+ Lesson "1" --> "0..*" LessonProgress
+ Student "1" --> "0..*" ModuleProgress
+ CourseModule "1" --> "0..*" ModuleProgress

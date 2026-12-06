@@ -1,0 +1,16 @@
+digraph G {
+graph [bgcolor="white", pad="0.30", nodesep="0.55", ranksep="0.90", splines="curved", fontname="DejaVu Sans", fontsize=18, labelloc="t", labeljust="l", color="#CBD5E1"]; node [fontname="DejaVu Sans", fontsize=10, color="#64748B", penwidth=1.15, style="rounded,filled", fillcolor="#F8FAFC", fontcolor="#0F172A", margin="0.16,0.10"]; edge [fontname="DejaVu Sans", fontsize=9, color="#64748B", fontcolor="#334155", penwidth=1.1, arrowsize=0.75];
+label=<<B>05C · UML class diagram — assessment and certification</B><BR/><FONT POINT-SIZE="10" COLOR="#475569">Question bank, persisted attempts and conditional certificate issuance</FONT>>;
+rankdir=LR; nodesep=0.80; ranksep=1.05; node [shape=plain, margin=0];
+Student [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#E2E8F0"><B>Student</B></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">id: UUID</FONT></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">email</FONT></TD></TR></TABLE>>];
+Course [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#E2E8F0"><B>Course</B></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">id: UUID</FONT></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">slug</FONT></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">passThresholdPercent</FONT></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">certificateOnPass</FONT></TD></TR></TABLE>>];
+AssessmentQuestion [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#E2E8F0"><B>AssessmentQuestion</B></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">courseId</FONT></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">slug</FONT></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">correctIsTrue</FONT></TD></TR></TABLE>>];
+AssessmentAttempt [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#E2E8F0"><B>AssessmentAttempt</B></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">studentId</FONT></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">courseId</FONT></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">percent</FONT></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">passed</FONT></TD></TR></TABLE>>];
+Certificate [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#E2E8F0"><B>Certificate</B></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">code</FONT></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">studentId</FONT></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">courseId</FONT></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">scorePercent</FONT></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">issuedAt</FONT></TD></TR></TABLE>>];
+Course -> AssessmentQuestion [label="1       0..*"];
+Student -> AssessmentAttempt [label="1       0..*"];
+Course -> AssessmentAttempt [label="1       0..*"];
+Student -> Certificate [label="1       0..*"];
+Course -> Certificate [label="1       0..*"];
+{rank=same; AssessmentQuestion; AssessmentAttempt;}
+}

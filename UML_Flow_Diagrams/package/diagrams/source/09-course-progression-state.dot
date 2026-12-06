@@ -1,0 +1,39 @@
+digraph G {
+
+graph [bgcolor="white", pad="0.28", nodesep="0.42", ranksep="0.58", splines="ortho", fontname="DejaVu Sans", fontsize=18, labelloc="t", labeljust="l", color="#CBD5E1"];
+node [fontname="DejaVu Sans", fontsize=10, color="#64748B", penwidth=1.15, style="rounded,filled", fillcolor="#F8FAFC", fontcolor="#0F172A", margin="0.16,0.10"];
+edge [fontname="DejaVu Sans", fontsize=9, color="#64748B", fontcolor="#334155", penwidth=1.1, arrowsize=0.75];
+
+
+label=<<B>09 · Course progression state model</B><BR/><FONT POINT-SIZE="10" COLOR="#475569">Lesson/module progression and final assessment gate</FONT>>;
+rankdir=LR;
+node [shape=box, style="rounded,filled", fontsize=10];
+start [label="New enrolment", shape=circle, fillcolor="#E7F5EF", color="#2F8066"];
+locked [label="Lesson: locked", fillcolor="#F1F5F9"];
+current [label="Lesson: current", fillcolor="#DBEAFE", color="#526FA8"];
+done [label="Lesson: done", fillcolor="#DCFCE7", color="#2F8066"];
+minprog [label="Module: in_progress", fillcolor="#EEF2FF", color="#526FA8"];
+moddone [label="Module: complete", fillcolor="#DCFCE7", color="#2F8066"];
+nextmod [label="Next module first lesson\nunlocked as current", fillcolor="#DBEAFE", color="#526FA8"];
+all [label="All course modules complete", shape=diamond, fillcolor="#FFF7ED", color="#C26B29"];
+assessment [label="Final assessment available", fillcolor="#EEF2FF", color="#526FA8"];
+failed [label="Assessment failed\nretake allowed", fillcolor="#FFF7ED", color="#C26B29"];
+passed [label="Assessment passed", fillcolor="#DCFCE7", color="#2F8066"];
+cert [label="Certificate created\nwhen certificateOnPass = true", fillcolor="#D1FAE5", color="#2F8066", penwidth=1.5];
+start -> current [label="first module / first lesson"];
+start -> locked [label="later lessons/modules"];
+locked -> current [label="previous lesson completed /\nprior module completed"];
+current -> done [label="student marks lesson complete"];
+done -> minprog [label="lesson progress updated"];
+minprog -> current [label="next lesson in module"];
+minprog -> moddone [label="all lessons in module done"];
+moddone -> nextmod [label="if another module exists"];
+nextmod -> current;
+moddone -> all [label="last module completed"];
+all -> assessment;
+assessment -> failed [label="score below pass threshold"];
+failed -> assessment [label="retake"];
+assessment -> passed [label="score meets threshold"];
+passed -> cert [label="course certificate enabled"];
+
+}

@@ -1,0 +1,29 @@
+flowchart TD
+  A([Student starts]) --> B{Join path}
+  B -->|Self-service| C[Register with email/password]
+  B -->|College invitation| D[Preview invitation and accept]
+  B -->|Existing account| E[Email/password login]
+  C --> C1[Student in Independent pool; default course enrolment attempted]
+  D --> D1[Student linked to inviting college; default course enrolment attempted]
+  C1 --> F[Student authenticated]
+  D1 --> F
+  E --> F
+  F --> G{Privacy contract acknowledged?}
+  G -->|No| H[Privacy acknowledgement]
+  H --> I[Choose language / preferences]
+  G -->|Yes| J[Student dashboard]
+  I --> J
+  J --> K[Course catalogue / Hub]
+  K --> L[Open enrolled course]
+  L --> M[Open current lesson]
+  M --> N[Complete lesson]
+  N --> O{More lessons / modules?}
+  O -->|Yes| M
+  O -->|No; all modules complete| P[Final assessment unlocked]
+  P --> Q[Submit assessment answers]
+  Q --> R{Pass threshold met?}
+  R -->|No| S[Show result; retake allowed]
+  S --> P
+  R -->|Yes and certificateOnPass| T[Certificate issued]
+  T --> U[View certificate]
+  U --> V[Public certificate-code verification]
