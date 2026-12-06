@@ -1,0 +1,22 @@
+digraph G {
+graph [bgcolor="white", pad="0.30", nodesep="0.55", ranksep="0.90", splines="curved", fontname="DejaVu Sans", fontsize=18, labelloc="t", labeljust="l", color="#CBD5E1"]; node [fontname="DejaVu Sans", fontsize=10, color="#64748B", penwidth=1.15, style="rounded,filled", fillcolor="#F8FAFC", fontcolor="#0F172A", margin="0.16,0.10"]; edge [fontname="DejaVu Sans", fontsize=9, color="#64748B", fontcolor="#334155", penwidth=1.1, arrowsize=0.75];
+label=<<B>05B · UML class diagram — course progression</B><BR/><FONT POINT-SIZE="10" COLOR="#475569">Enrolment, course structure and per-student progress records</FONT>>;
+rankdir=LR; nodesep=0.62; ranksep=0.95; node [shape=plain, margin=0];
+Student [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#E2E8F0"><B>Student</B></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">id: UUID</FONT></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">email</FONT></TD></TR></TABLE>>];
+Enrollment [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#E2E8F0"><B>Enrollment</B></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">studentId</FONT></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">courseId</FONT></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">enrolledAt</FONT></TD></TR></TABLE>>];
+Course [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#E2E8F0"><B>Course</B></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">id: UUID</FONT></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">slug</FONT></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">status</FONT></TD></TR></TABLE>>];
+CourseModule [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#E2E8F0"><B>CourseModule</B></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">id: UUID</FONT></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">slug</FONT></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">number</FONT></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">courseId</FONT></TD></TR></TABLE>>];
+Lesson [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#E2E8F0"><B>Lesson</B></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">id: UUID</FONT></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">slug</FONT></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">kind</FONT></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">sortOrder</FONT></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">moduleId</FONT></TD></TR></TABLE>>];
+LessonProgress [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#E2E8F0"><B>LessonProgress</B></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">studentId</FONT></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">lessonId</FONT></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">status</FONT></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">progressPercent</FONT></TD></TR></TABLE>>];
+ModuleProgress [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#E2E8F0"><B>ModuleProgress</B></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">studentId</FONT></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">moduleId</FONT></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">status</FONT></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">lessonsDone</FONT></TD></TR></TABLE>>];
+Student -> Enrollment [label="1       0..*"];
+Course -> Enrollment [label="1       0..*"];
+Course -> CourseModule [label="1       0..*"];
+CourseModule -> Lesson [label="1       0..*"];
+Student -> LessonProgress [label="1       0..*"];
+Lesson -> LessonProgress [label="1       0..*"];
+Student -> ModuleProgress [label="1       0..*"];
+CourseModule -> ModuleProgress [label="1       0..*"];
+{rank=same; Enrollment; CourseModule;}
+{rank=same; LessonProgress; ModuleProgress;}
+}

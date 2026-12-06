@@ -1,0 +1,11 @@
+classDiagram
+ class Student { UUID id; string email }
+ class Course { UUID id; string slug; int passThresholdPercent; boolean certificateOnPass }
+ class AssessmentQuestion { UUID courseId; string slug; boolean correctIsTrue }
+ class AssessmentAttempt { UUID studentId; UUID courseId; int percent; boolean passed }
+ class Certificate { string code; UUID studentId; UUID courseId; int scorePercent; datetime issuedAt }
+ Course "1" --> "0..*" AssessmentQuestion
+ Student "1" --> "0..*" AssessmentAttempt
+ Course "1" --> "0..*" AssessmentAttempt
+ Student "1" --> "0..*" Certificate
+ Course "1" --> "0..*" Certificate

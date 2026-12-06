@@ -1,0 +1,37 @@
+sequenceDiagram
+  autonumber
+  actor Staff as College Staff
+  participant FE as Next.js API route
+  participant API as NestJS CollegeController
+  participant Svc as CollegeInvitesService
+  participant DB as PostgreSQL
+  participant Mail as MailService
+  actor Student
+  Staff->>FE: Upload student invite rows
+  FE->>API: POST /college/invitations/jobs + college JWT
+  API->>Svc: createUploadJob(collegeId, rows)
+  Svc->>DB: Insert queued invite_upload_jobs record
+  Svc-->>API: Return job id/status
+  API-->>FE: Job response
+  FE-->>Staff: Show progress; poll job endpoint
+  Note over Svc: Job processing runs inside the NestJS API process
+  Svc->>DB: Validate rows; create/update invitation records
+  Svc->>Mail: Send invitation token links
+  Mail-->>Student: Invitation email
+  Student->>FE: GET /api/invite/preview?token=...
+  FE->>API: Proxy GET /college/invitations/preview
+  API->>Svc: previewInvitation(token)
+  Svc->>DB: Find hashed token, expiry and college
+  DB-->>Svc: Invite details
+  Svc-->>API: Preview data
+  API-->>FE: Public preview
+  FE-->>Student: Render invitation preview
+  Student->>FE: POST /api/invite/accept + password
+  FE->>API: Proxy POST /college/invitations/accept
+  API->>Svc: acceptInviteAndAuthenticate(dto)
+  Svc->>DB: Create/link student; consume invite; enrol default course
+  DB-->>Svc: Commit
+  Svc-->>API: Student access token
+  API-->>FE: Accept response
+  FE->>FE: Set HTTP-only student session cookie
+  FE-->>Student: Redirect to onboarding / dashboard

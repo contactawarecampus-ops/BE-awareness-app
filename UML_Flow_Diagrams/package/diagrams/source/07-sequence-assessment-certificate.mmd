@@ -1,0 +1,28 @@
+sequenceDiagram
+  autonumber
+  actor Student
+  participant FE as Next.js BFF
+  participant API as NestJS Student API
+  participant Svc as StudentAssessmentService
+  participant DB as PostgreSQL
+  Student->>FE: GET /api/bff/student/assessment
+  FE->>API: GET /student/assessment + student JWT
+  API->>Svc: getAssessment(studentId)
+  Svc->>DB: Check enrollment, course, module progress and questions
+  DB-->>Svc: Return rows
+  Svc-->>API: Eligible questions (without correct answers)
+  API-->>FE: Assessment payload
+  FE-->>Student: Render assessment
+  Student->>FE: Submit answers
+  FE->>API: POST /student/assessment/submit + student JWT
+  API->>Svc: submitAssessment(studentId, answers)
+  Svc->>DB: Transaction: validate eligibility and question set
+  Svc->>Svc: Grade answers; compare pass threshold
+  Svc->>DB: Upsert aggregate assessment attempt
+  opt Passed and certificateOnPass enabled
+    Svc->>DB: Create or update certificate
+  end
+  DB-->>Svc: Commit
+  Svc-->>API: Score, pass result and optional certificate
+  API-->>FE: Result payload
+  FE-->>Student: Show result; allow retake when failed

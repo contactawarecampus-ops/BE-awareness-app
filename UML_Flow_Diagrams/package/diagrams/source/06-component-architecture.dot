@@ -1,0 +1,40 @@
+digraph G {
+graph [bgcolor="white", pad="0.28", nodesep="0.42", ranksep="0.65", splines="ortho", fontname="DejaVu Sans", fontsize=18, labelloc="t", labeljust="l", color="#CBD5E1"]; node [fontname="DejaVu Sans", fontsize=10, color="#64748B", penwidth=1.15, style="rounded,filled", fillcolor="#F8FAFC", fontcolor="#0F172A", margin="0.16,0.10"]; edge [fontname="DejaVu Sans", fontsize=9, color="#64748B", fontcolor="#334155", penwidth=1.1, arrowsize=0.75];
+
+label=<<B>06 · Application component architecture</B><BR/><FONT POINT-SIZE="10" COLOR="#475569">As-built frontend, BFF, NestJS modules and persistence</FONT>>;
+rankdir=LR; nodesep=0.50; ranksep=0.85;
+user [label="Browser\nStudent / College Staff", shape=oval, fillcolor="#E7F5EF", color="#2F8066"];
+subgraph cluster_frontend {
+ label="Next.js frontend"; style="rounded"; color="#86BBA8";
+ ui [label="App Router UI\nStudent pages · College console\nPublic pages", fillcolor="#DCFCE7", color="#2F8066"];
+ middleware [label="Middleware\nroute gates and redirects", fillcolor="#F0FDF4", color="#2F8066"];
+ cookies [label="Session helpers\nHTTP-only student / college cookies", fillcolor="#F0FDF4", color="#2F8066"];
+ bff [label="API routes / BFF\nvalidation · cookie set/clear\nbackend proxy", fillcolor="#D1FAE5", color="#2F8066", penwidth=1.5];
+ {rank=same; middleware; cookies;}
+ ui -> middleware [label="protected route"];
+ middleware -> cookies [label="read session"];
+ ui -> bff [label="same-origin API call"];
+}
+subgraph cluster_nest {
+ label="NestJS modular monolith"; style="rounded"; color="#93A9D6";
+ api [label="Controllers / shared API", fillcolor="#DBEAFE", color="#526FA8", penwidth=1.5];
+ guards [label="Passport JWT guards\nStudent JWT · College JWT", fillcolor="#EEF2FF", color="#526FA8"];
+ auth [label="AuthModule\nstudent registration / login", fillcolor="#F8FAFC"];
+ college [label="CollegeModule\nstaff · invites · analytics\nprogrammes · reports", fillcolor="#F8FAFC"];
+ student [label="StudentModule\nprofile · courses · lessons\nassessment · certificates", fillcolor="#F8FAFC"];
+ public [label="PublicModule\nverification · contact", fillcolor="#F8FAFC"];
+ seed [label="SeedModule\nreference content seed", fillcolor="#F8FAFC"];
+ api -> guards;
+ api -> auth; api -> college; api -> student; api -> public; api -> seed;
+ {rank=same; auth; college; student; public; seed;}
+}
+db [label="PostgreSQL\nTypeORM entities / migrations", shape=cylinder, fillcolor="#F1F5F9", color="#475569", penwidth=1.4];
+mail [label="MailService", shape=component, fillcolor="#FFF7ED", color="#C26B29"];
+provider [label="Configured email transport", shape=component, fillcolor="#FFF7ED", color="#C26B29"];
+user -> ui;
+bff -> api [label="HTTP backend proxy"];
+guards -> db [label="load identity / college scope"];
+auth -> db; college -> db; student -> db; public -> db;
+auth -> mail; college -> mail; mail -> provider [label="send email"];
+
+}

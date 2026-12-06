@@ -1,0 +1,52 @@
+digraph G {
+
+graph [bgcolor="white", pad="0.28", nodesep="0.42", ranksep="0.58", splines="ortho", fontname="DejaVu Sans", fontsize=18, labelloc="t", labeljust="l", color="#CBD5E1"];
+node [fontname="DejaVu Sans", fontsize=10, color="#64748B", penwidth=1.15, style="rounded,filled", fillcolor="#F8FAFC", fontcolor="#0F172A", margin="0.16,0.10"];
+edge [fontname="DejaVu Sans", fontsize=9, color="#64748B", fontcolor="#334155", penwidth=1.1, arrowsize=0.75];
+
+
+label=<<B>02 · Student journey: account to certificate</B><BR/><FONT POINT-SIZE="10" COLOR="#475569">Current student workflow, including both account-entry paths</FONT>>;
+rankdir=TB;
+start [label="Student starts", shape=oval, fillcolor="#E7F5EF", color="#2F8066"];
+choice [label="How does the student join?", shape=diamond, fillcolor="#FFF7ED", color="#C26B29"];
+self [label="Self-service registration\nPOST /auth/register", fillcolor="#F0FDF4", color="#2F8066"];
+invite [label="College invite link\nPreview → accept invitation", fillcolor="#EEF2FF", color="#526FA8"];
+login [label="Existing student\nEmail + password login", fillcolor="#F0FDF4", color="#2F8066"];
+independent [label="Student saved in Independent pool\nDefault available course enrolment attempted", fillcolor="#F8FAFC"];
+linked [label="Student created/linked to inviting college\nDefault course enrolment attempted", fillcolor="#F8FAFC"];
+session [label="Student authenticated\nJWT stored in HTTP-only ac_session cookie", fillcolor="#E7F5EF", color="#2F8066"];
+privacy [label="Privacy contract acknowledgement\n/onboarding/privacy", fillcolor="#F8FAFC"];
+language [label="Language / preferences\n/onboarding/language", fillcolor="#F8FAFC"];
+dash [label="Student dashboard\n/dashboard", fillcolor="#DCFCE7", color="#2F8066"];
+catalogue [label="Course catalogue / Hub\n/hub", fillcolor="#DCFCE7", color="#2F8066"];
+course [label="Open enrolled / visible course\n/learn", fillcolor="#DCFCE7", color="#2F8066"];
+lesson [label="Open current lesson\nGET /student/lessons/:lessonSlug", fillcolor="#EAF0FF", color="#526FA8"];
+complete [label="Mark lesson complete\nPOST /student/lessons/:lessonSlug/complete", fillcolor="#EAF0FF", color="#526FA8"];
+more [label="More lessons remain?", shape=diamond, fillcolor="#FFF7ED", color="#C26B29"];
+assessment [label="All modules complete → final assessment unlocked\nGET /student/assessment", fillcolor="#EEF2FF", color="#526FA8"];
+submit [label="Submit answers\nPOST /student/assessment/submit", fillcolor="#EEF2FF", color="#526FA8"];
+pass [label="Pass threshold met?", shape=diamond, fillcolor="#FFF7ED", color="#C26B29"];
+retry [label="Show result; retake allowed", fillcolor="#FFF7ED", color="#C26B29"];
+cert [label="Certificate issued when\ncertificateOnPass = true", fillcolor="#DCFCE7", color="#2F8066", penwidth=1.5];
+view [label="View certificate\n/student/certificates", fillcolor="#DCFCE7", color="#2F8066"];
+verify [label="Public certificate verification\n/public/certificates/:code", fillcolor="#F1F5F9"];
+start -> choice;
+choice -> self [label="New self-service"];
+choice -> invite [label="Invited by college"];
+choice -> login [label="Already registered"];
+self -> independent -> session;
+invite -> linked -> session;
+login -> session;
+session -> privacy [label="if not acknowledged"];
+privacy -> language -> dash;
+session -> dash [label="if onboarding already complete"];
+dash -> catalogue -> course -> lesson -> complete -> more;
+more -> lesson [label="Yes · next lesson unlocked"];
+more -> assessment [label="No · all lessons/modules done"];
+assessment -> submit -> pass;
+pass -> cert [label="Yes"];
+pass -> retry [label="No"];
+retry -> assessment [label="Retake"];
+cert -> view -> verify;
+
+}

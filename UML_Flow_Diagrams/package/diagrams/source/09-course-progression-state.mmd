@@ -1,0 +1,23 @@
+stateDiagram-v2
+  [*] --> CurrentLesson: initial progress bootstrapped
+  state "Lesson locked" as Locked
+  state "Lesson current" as CurrentLesson
+  state "Lesson done" as Done
+  state "Module in progress" as InProgress
+  state "Module complete" as ModuleComplete
+  state "Final assessment available" as Assessment
+  state "Assessment failed" as Failed
+  state "Assessment passed" as Passed
+  state "Certificate issued" as Certificate
+  Locked --> CurrentLesson: prior lesson/module completed
+  CurrentLesson --> Done: student completes lesson
+  Done --> InProgress: update module progress
+  InProgress --> CurrentLesson: next lesson in module
+  InProgress --> ModuleComplete: all module lessons complete
+  ModuleComplete --> CurrentLesson: unlock next module first lesson
+  ModuleComplete --> Assessment: last module completed
+  Assessment --> Failed: below pass threshold
+  Failed --> Assessment: retake permitted
+  Assessment --> Passed: meets pass threshold
+  Passed --> Certificate: certificateOnPass enabled
+  Certificate --> [*]

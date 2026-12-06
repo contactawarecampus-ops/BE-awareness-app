@@ -1,0 +1,26 @@
+flowchart TB
+  subgraph Student["Student identity"]
+    S[Student] --> E{Entry path}
+    E -->|Self registration| SR[Create student in Independent pool]
+    E -->|Existing account| SL[Email and password login]
+    E -->|College invitation| IA[Preview and accept invitation]
+    SR --> SS[Student JWT / ac_session]
+    SL --> SS
+    IA --> SS
+    SS --> SA[Dashboard · Hub · Lessons · Assessment · Certificates · Profile]
+  end
+  subgraph College["College Staff identity"]
+    C[College Staff] --> CR[Public college pilot registration]
+    CR --> IC[Inactive College + initial staff contact]
+    IC --> OP[Operator runs activate-college CLI]
+    OP --> PW[Set-password email / password setup]
+    PW --> CL[Staff email and password login]
+    CL --> CS[College JWT / ac_college_session]
+    CS --> CC[Overview · Students · Analytics · Programmes · Reports · Invitations]
+  end
+  subgraph Public["Public visitor"]
+    V[Visitor] --> P[Public pages · Contact · Certificate verification · Outcome report verification]
+  end
+  N[Not implemented as separate in-app roles: Organizer / Program Manager · Teacher · Counsellor · Parent · Clinical Professional · College Super Admin / Sub-admin · Platform Super Admin]
+  X[/admin/* is deny-by-default in middleware/]
+  N -.-> X

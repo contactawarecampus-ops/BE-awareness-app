@@ -1,0 +1,51 @@
+digraph G {
+
+graph [bgcolor="white", pad="0.28", nodesep="0.42", ranksep="0.58", splines="ortho", fontname="DejaVu Sans", fontsize=18, labelloc="t", labeljust="l", color="#CBD5E1"];
+node [fontname="DejaVu Sans", fontsize=10, color="#64748B", penwidth=1.15, style="rounded,filled", fillcolor="#F8FAFC", fontcolor="#0F172A", margin="0.16,0.10"];
+edge [fontname="DejaVu Sans", fontsize=9, color="#64748B", fontcolor="#334155", penwidth=1.1, arrowsize=0.75];
+
+
+label=<<B>01 · Role and entry-point boundaries</B><BR/><FONT POINT-SIZE="10" COLOR="#475569">Only roles and routes present in the supplied code snapshot</FONT>>;
+rankdir=TB;
+subgraph cluster_student {
+  label="STUDENT IDENTITY"; color="#86BBA8"; style="rounded"; penwidth=1.2;
+  student [label="Student", shape=oval, fillcolor="#E7F5EF", color="#2F8066", penwidth=1.5];
+  student_entry [label="Self-register or accept\ncollege invitation", fillcolor="#F0FDF4", color="#65A30D"];
+  student_auth [label="Student email/password login\nPOST /auth/login", fillcolor="#ECFDF5", color="#2F8066"];
+  student_session [label="Student JWT\nac_session cookie", fillcolor="#E7F5EF", color="#2F8066"];
+  student_console [label="Student area\nDashboard · Hub · Lessons\nAssessment · Certificates · Profile", fillcolor="#DCFCE7", color="#2F8066"];
+  student -> student_entry;
+  student_entry -> student_session [label="Registration / invite acceptance\nauthenticates the student"];
+  student -> student_auth [label="Existing account"];
+  student_auth -> student_session [label="valid credentials"];
+  student_session -> student_console;
+}
+subgraph cluster_college {
+  label="COLLEGE STAFF IDENTITY"; color="#93A9D6"; style="rounded"; penwidth=1.2;
+  staff [label="College Staff", shape=oval, fillcolor="#EAF0FF", color="#526FA8", penwidth=1.5];
+  register_college [label="Public college pilot registration\nPOST /college/register", fillcolor="#EEF2FF", color="#526FA8"];
+  inactive [label="Inactive College + initial\nCollegeStaff contact", fillcolor="#F1F5F9", color="#64748B"];
+  ops [label="Platform operator runs\nactivate-college CLI script", fillcolor="#FFF7ED", color="#C26B29"];
+  password [label="Set-password email /\npassword setup", fillcolor="#EEF2FF", color="#526FA8"];
+  staff_login [label="Staff email/password login\nPOST /college/auth/login", fillcolor="#EEF2FF", color="#526FA8"];
+  staff_session [label="College JWT\nac_college_session cookie", fillcolor="#EAF0FF", color="#526FA8"];
+  staff_console [label="College console\nOverview · Students · Analytics\nProgrammes · Reports · Invitations", fillcolor="#DBEAFE", color="#526FA8"];
+  register_college -> inactive -> ops -> password -> staff_login;
+  staff -> staff_login [label="Existing staff account"];
+  staff_login -> staff_session [label="valid credentials + active college"];
+  staff_session -> staff_console;
+}
+subgraph cluster_public {
+  label="PUBLIC / UNAUTHENTICATED"; color="#CBD5E1"; style="rounded";
+  visitor [label="Public visitor", shape=oval, fillcolor="#F1F5F9"];
+  public_routes [label="Public pages · contact\nCertificate verification\nOutcome-report ID verification", fillcolor="#F8FAFC"];
+  visitor -> public_routes;
+}
+student_console -> student_session [style=invis];
+staff_console -> staff_session [style=invis];
+not_implemented [label="Not implemented as separate in-app identities in this repository:\nOrganizer / Program Manager · Teacher · Counsellor · Parent · Clinical Professional\nCollege Super Admin / Sub-admin · Platform Super Admin\n/admin/* is denied by middleware; college staff has one shared role.", shape=note, style="filled,dashed", fillcolor="#FFF7ED", color="#D97706", fontcolor="#7C2D12"];
+{rank=same; student; staff; visitor}
+{rank=same; student_console; staff_console; public_routes}
+not_implemented -> staff_console [style=invis];
+
+}
