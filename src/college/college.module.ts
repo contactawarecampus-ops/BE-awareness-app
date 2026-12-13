@@ -1,3 +1,4 @@
+import { PlatformDashboardController } from './platform-dashboard.controller';
 import { CacheModule } from '@nestjs/cache-manager';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
@@ -68,7 +69,7 @@ import { CollegeJwtStrategy } from './strategies/college-jwt.strategy';
     }),
     AuthModule,
   ],
-  controllers: [CollegeController],
+  controllers: [CollegeController, PlatformDashboardController],
   providers: [
     CollegeCacheService,
     CollegeAuthService,

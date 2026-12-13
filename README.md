@@ -72,3 +72,17 @@ npm run test:milestone
 ```
 
 Auth + onboarding + dashboard + lessons coverage. Run `npm run test:milestone`.
+
+### Super admin dashboard
+
+Set `SUPER_ADMIN_STAFF_IDS` on the API to a comma-separated list of trusted internal
+`college_staff.id` UUIDs and restart the service. Leave it empty to deny everyone.
+Use dedicated staff accounts under an active internal institution. These accounts
+retain ordinary staff access to their home institution. Remove an ID and restart
+to revoke platform access even for existing sessions.
+
+Open `/admin` on the web app and sign in through college staff login. The
+read-only `GET /admin/dashboard` endpoint logs the staff ID and reports current
+partner membership, all-time invitation records and distinct learners with
+enrolments and certificates. It excludes the independent pool and returns
+`null` for positive counts below five. No database migration is required.
